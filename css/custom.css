@@ -98,21 +98,33 @@ figure.highlight .highlight-tools .caption {
   }
 }
 
-/* ---------- 4. 正文表格横向滚动（列多可左右滑动） ---------- */
-/* 只作用于正文直接子级的 table，不影响代码块内部的 table */
-.post-content > table {
-  display: block;
-  width: 100%;
+/* ---------- 4. 正文表格横向滚动（JS 自动包裹 .table-wrap，全端可靠） ---------- */
+/* 表格保持原生 display:table，由外层容器滚动，电脑端/手机端表现一致 */
+.table-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;  /* 手机端惯性滑动 */
   max-width: 100%;
-  overflow-x: auto;       /* 表格盒固定在容器内，内容超出时内部横向滚动 */
-  -webkit-overflow-scrolling: touch;
-  white-space: nowrap;    /* 单元格内容不换行，让表格按自然宽度撑开 */
   margin: 1rem 0;
 }
 
-.post-content > table td,
-.post-content > table th {
-  min-width: 80px;        /* 每列最小宽度，列一多就超出容器触发滚动 */
+.table-wrap > table {
+  display: table;          /* 原生表格布局，不用 display:block，避免手机端兼容问题 */
+  width: max-content;      /* 按内容自然宽度，列不被压缩 */
+  min-width: 100%;         /* 至少撑满容器 */
+  margin: 0;
+}
+
+.table-wrap > table td,
+.table-wrap > table th {
+  white-space: normal;     /* 单元格内允许换行 */
+}
+
+/* 无 JS 时的兜底：正文表格自身也可横向滚动 */
+.post-content > table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   white-space: nowrap;
 }
 
