@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Untitled | Hexo</title><noscript>Enable JavaScript to view this site</noscript><link rel="icon" href="/img/logo.png"><link rel="stylesheet" href="/css/index.css?v=4.0.0"><link rel="canonical" href="https://zyr.dpdns.org/2026/12/02/Linear-list-again/index.html"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.0/css/all.min.css"><!-- Feature-specific CSS--><!-- aplayer--><!-- swiper--><!-- fancybox ui--><!-- katex--><!-- Open Graph--><meta name="description" content="再学线性表废话：上次只是学习了一下概念与关系，而且边学边忘，我没招了。 插播一条—伪代码什么是伪代码伪代码是用接近自然语言的文字来描述算法逻辑的一种写法，它不严格遵循任何编程语言的语法，只要人看得懂就行。 通俗说，就是把程序思路用人话写出来，不纠结分号和括号。它保留了逻辑结构，比如循环和判断，丢掉了"><!-- pwa--><meta name="apple-mobile-web-app-capable" content="Hexo"><meta name="theme-color" content="var(--efu-main)"><meta name="apple-mobile-web-app-status-bar-style" content="var(--efu-main)"><link rel="bookmark" href="/img/logo.png"><link rel="apple-touch-icon" href="/img/logo.png" sizes="180x180"><script>console.log(' %c Solitude %c ' + '4.0.0' + ' %c https://github.com/everfu/hexo-theme-solitude',
+    'background:#35495e ; padding: 1px; border-radius: 3px 0 0 3px;  color: #fff',
+    'background:#ff9a9a ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff',
+    'background:unset ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff')
+</script><link rel="stylesheet" href="/css/custom.css"><script>(()=>{
+        const parseConfig = (id) => {
+            const element = document.getElementById(id)
+            if (!element) return {}
+            try {
+                return JSON.parse(element.content?.textContent || element.textContent || '{}')
+            } catch (error) {
+                console.error('Invalid Solitude config:', error)
+                return {}
+            }
+        }
+        const saveToLocal = {
+            set: function setWithExpiry(key, value, ttl) {
+                if (ttl === 0)
+                    return
+                const now = new Date()
+                const expiryDay = ttl * 86400000
+                const item = {
+                    value: value,
+                    expiry: now.getTime() + expiryDay
+                }
+                localStorage.setItem(key, JSON.stringify(item))
+            },
+            get: function getWithExpiry(key) {
+                const itemStr = localStorage.getItem(key)
+
+                if (!itemStr) {
+                    return undefined
+                }
+                let item
+                try {
+                    item = JSON.parse(itemStr)
+                } catch (error) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                const now = new Date()
+
+                if (now.getTime() > item.expiry) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                return item.value
+            }
+        };
+        const resourceRequests = new Map()
+        const loadResource = (url, create) => {
+            const absoluteUrl = new URL(url, document.baseURI).href
+            if (resourceRequests.has(absoluteUrl)) return resourceRequests.get(absoluteUrl)
+            const request = new Promise((resolve, reject) => {
+                const element = create(absoluteUrl)
+                element.addEventListener('load', () => resolve(element), {once: true})
+                element.addEventListener('error', () => {
+                    resourceRequests.delete(absoluteUrl)
+                    reject(new Error('Unable to load ' + absoluteUrl))
+                }, {once: true})
+                document.head.appendChild(element)
+            })
+            resourceRequests.set(absoluteUrl, request)
+            return request
+        }
+        const api = window.Solitude || {}
+        window.Solitude = api
+        api.installLegacyAdapter = () => {
+            const aliases = {
+                utils: api,
+                sco: api,
+                GLOBAL_CONFIG: api.config
+            }
+            Object.entries(aliases).forEach(([name, value]) => {
+                if (name in window) return
+                Object.defineProperty(window, name, {
+                    configurable: true,
+                    enumerable: false,
+                    value
+                })
+            })
+        }
+        Object.defineProperties(api, {
+            config: {configurable: true, get: () => parseConfig('site-config')},
+            page: {configurable: true, get: () => parseConfig('config-diff')}
+        })
+        Object.assign(api, {
+            saveToLocal: saveToLocal,
+            loadStyle: (url, options = {}) => loadResource(url, href => {
+                const link = document.createElement('link')
+                link.rel = 'stylesheet'
+                link.href = href
+                if (options.id) link.id = options.id
+                return link
+            }),
+            loadScript: (url, options = {}) => {
+              if (url.includes('barrage')) api.installLegacyAdapter()
+              return loadResource(url, src => {
+                const script = document.createElement('script')
+                script.src = src
+                script.async = options.async !== false
+                Object.entries(options.attributes || {}).forEach(([key, value]) => script.setAttribute(key, value))
+                return script
+              })
+            },
+            addGlobalFn: (key, fn, name = false, parent = window) => {
+                const globalFn = parent.globalFn || {}
+                const keyObj = globalFn[key] || {}
+
+                if (name && keyObj[name]) return
+
+                name = name || Object.keys(keyObj).length
+                keyObj[name] = fn
+                globalFn[key] = keyObj
+                parent.globalFn = globalFn
+            },
+            addEventListenerPjax: (ele, event, fn, option = false) => {
+              ele.addEventListener(event, fn, option)
+              api.addGlobalFn('pjax', () => {
+                  ele.removeEventListener(event, fn, option)
+              })
+            },
+            diffDateFormat: (selector) => {
+                selector.forEach(item => {
+                    const date = new Date(item.getAttribute('datetime') || item.textContent);
+                    item.textContent = (date.getMonth() + 1).toString()+'/'+date.getDate().toString();
+                });
+            },
+        })
+        api.getCSS = (url, id = false) => api.loadStyle(url, {id})
+        api.getScript = (url, attr = {}) => api.loadScript(url, {attributes: attr})
+        api.on = (name, handler) => {
+            const eventName = 'solitude:' + name
+            document.addEventListener(eventName, handler)
+            return () => document.removeEventListener(eventName, handler)
+        }
+        api.navigate = url => api.pjax?.loadUrl ? api.pjax.loadUrl(url) : window.location.assign(url)
+    })()</script><!-- theme--><script>initTheme = () => {
+    const cachedMode = Solitude.saveToLocal.get('theme');
+    if (cachedMode === undefined)
+        document.documentElement.setAttribute('data-theme', 'dark');
+    else
+        document.documentElement.setAttribute('data-theme', cachedMode);
+    Solitude.rightMenu?.mode(cachedMode === undefined || cachedMode === 'dark')
+}
+initTheme()</script><template id="site-config">{"root":"/","runtime":"2023-04-20 00:00:00","lazyload":{"enable":false,"error":"/img/error_load.avif"},"copyright":false,"highlight":{"limit":200,"expand":true,"copy":true,"syntax":"highlight.js"},"friend_links":{"async":false,"path":"/links.json","total":0,"placeholder":"","default_avatar":"/img/default_avatar.avif","more_url":"/links/","loading":"Loading friend links...","error":"Unable to load friend links. Please try again.","retry":"Retry","random":"Visit a random friend link. Its safety and availability are not guaranteed. Selected: ⌈ ${name} ⌋","to":"Visit","more":"More","default_sort":"Default order","random_sort":"Random order","sort_label":"Change sort order","scroll_left":"Scroll left","scroll_right":"Scroll right"},"random_posts":["2026/12/02/C++andC/","2026/12/02/Linear-list-again/","2026/11/26/多样化的gcd/","2026/11/26/c-language-final-review/","2026/11/18/初学后端/"],"randomlink":false,"feature_modules":{"search":false,"post_ai":false,"friend_links":false,"music":false,"right_menu":false,"translate":true,"covercolor":false},"lang":{"theme":{"dark":"Dark mode enabled","light":"Light mode enabled"},"copy":{"success":"Copied","error":"Copy failed"},"backtop":"Back to top","time":{"day":" days ago","hour":" hours ago","just":"now","min":" minutes ago","month":" months ago"},"day":" days","f12":"Developer mode is enabled. Please follow the GPL.","totalk":"Type your comment directly; blank lines are fine."},"aside":{"state":{"morning":"✨ 早上好，新的一天开始了","noon":"🍲 午餐时间","afternoon":"🌞 下午好","night":"早点休息","goodnight":"晚安 😴"},"witty_words":[],"witty_comment":{"prefix":"Long time no see, ","back":"Welcome back, "}},"covercolor":{"enable":false,"mode":"local","api":"https://api.qjqq.cn/api/Imgcolor?img=","time":43200000},"comment":false,"lightbox":null,"right_menu":false,"translate":{"translateDelay":0,"defaultEncoding":2,"toSimplified":"Simplified","toTraditional":"Traditional","switchedToSimplified":"Switched to Simplified Chinese","switchedToTraditional":"Switched to Traditional Chinese"},"lure":false,"expire":false}</template><template id="config-diff">{"is_post":true,"is_page":false,"is_home":false,"page":"post","toc":true,"comment":false,"ai_text":false,"color":false}</template><meta name="generator" content="Hexo 8.1.2"></head><body id="body"><div id="console"><div class="console-content"><div class="console-card-group" data-solitude-action="onConsoleCardGroupClick" data-solitude-event="true"><div class="console-card-group-right"><div class="console-card tags" data-solitude-action="hideConsole"><div class="card-content"><div class="author-content-item-tips">Tags</div><div class="author-content-item-title">Explore topics</div></div><div class="card-tag-cloud"><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>2</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div><div class="console-card history" data-solitude-action="hideConsole"><ul class="card-archive-list"><li class="item"><a href="/archives/2026/12/"><span class="date">2026/12</span><div class="count-group"><span class="count">2</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/2026/11/"><span class="date">2026/11</span><div class="count-group"><span class="count">3</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/"><span class="date">All posts</span><div class="count-group"><span class="count">5</span><span class="unit">Posts</span></div></a></li></ul></div></div></div><div class="button-group"><div class="console-btn-item"><span class="darkmode_switchbutton" data-solitude-action="toggleTheme" title="Theme" heotip="Theme"><i class="solitude fas fa-circle-half-stroke"></i></span></div><div class="console-btn-item" id="consoleHideAside"><span class="asideSwitch" data-solitude-action="switchHideAside" title="Sidebar" heotip="Sidebar"><i class="solitude fas fa-arrows-left-right-to-line"></i></span></div></div></div><div class="console-mask" data-solitude-action="hideConsole"></div></div><div id="sidebar" style="zoom: 1;"><div id="menu-mask" style="display: none;"></div><div id="sidebar-menus"><div class="site-data"><div class="data-item is-center"><div class="data-item-link"><a href="/archives/"><div class="headline">Archives</div><div class="length-num">5</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/categories/"><div class="headline">Categories</div><div class="length-num">2</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/tags/"><div class="headline">Tags</div><div class="length-num">7</div></a></div></div></div><span class="sidebar-menu-item-title">Function</span><div class="sidebar-menu-item"><span class="darkmode_switchbutton menu-child" data-solitude-action="toggleTheme"><i class="solitude fas fa-circle-half-stroke"></i><span>Display mode</span></span></div><span class="sidebar-menu-item-title">Tags</span><div class="card-tags"><div class="card-tag-cloud"><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>2</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav class="show" id="nav" data-solitude-action="onNavBlankClickCloseConsole" data-solitude-event="true"><div id="nav-group"><div id="blog_name"><a href="/" title="Back to home" id="site-name" heotip="Back to home"><span class="title">早上好</span><i class="solitude fas fa-home"></i></a></div><div id="page-name-mask"><div id="page-name"><a id="page-name-text" data-solitude-action="toTop" title="Back to top" heotip="Back to top">Untitled</a></div></div><div id="menus"></div><div id="nav-left"></div><div id="nav-right"><div class="nav-button" id="nav-totop" data-solitude-action="toTop" title="Back to top" heotip="Back to top"><a class="totopbtn"><i class="solitude fas fa-arrow-up"></i><span class="totop-fill"><span id="percent">1</span></span></a></div><div id="toggle-menu"><a class="site-page"><i class="solitude fas fa-bars"></i></a></div></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original" title="Licensed under Original.">Original</a><div class="tag_share"><div class="post-meta__tag-list"></div></div></div></div><h1 class="post-title">Untitled</h1><div id="post-meta"><div class="meta-secondline"></div></div></div><div class="post-radius-bottom"></div><article class="post-content article-container"><h1 id="再学线性表"><a href="#再学线性表" class="headerlink" title="再学线性表"></a>再学线性表</h1><p>废话：上次只是学习了一下概念与关系，而且边学边忘，我没招了。</p>
+<h1 id="插播一条—伪代码"><a href="#插播一条—伪代码" class="headerlink" title="插播一条—伪代码"></a>插播一条—伪代码</h1><h2 id="什么是伪代码"><a href="#什么是伪代码" class="headerlink" title="什么是伪代码"></a>什么是伪代码</h2><p>伪代码是用接近自然语言的文字来描述算法逻辑的一种写法，它不严格遵循任何编程语言的语法，只要人看得懂就行。</p>
+<p>通俗说，就是把程序思路用人话写出来，不纠结分号和括号。它保留了逻辑结构，比如循环和判断，丢掉了语法细节，比如分号、类型、括号。</p>
+<ul>
+<li>伪代码用在哪<ul>
+<li><p>教材和算法书几乎都用伪代码讲思路。</p>
+</li>
+<li><p>算法设计阶段，写复杂题目前先列步骤。</p>
+</li>
+<li><p>团队讨论时快速对齐方案，不陷入语法细节。</p>
+</li>
+<li><p>竞赛编程时想清楚再敲，减少推翻重写。</p>
+<br /></li>
+</ul>
+</li>
+</ul>
+<h2 id="为什么要用伪代码"><a href="#为什么要用伪代码" class="headerlink" title="为什么要用伪代码"></a>为什么要用伪代码</h2><p>一、先想清楚再动手写。写代码最容易犯的错是边想边敲，结果逻辑一团乱，伪代码逼着人先把思路理顺，逻辑通了再翻译成 C 语言，就不容易卡壳，对代码跑不出结果这类问题的预防效果特别好。</p>
+<p>二、不受语言限制。同一套伪代码可以翻译成 C、C++、Java、Python，思路是通用的，语言只是外壳。</p>
+<p>三、方便交流。和同学、老师、队友讨论算法时，直接说思路比贴一堆代码更快。</p>
+<p>四、调试时定位问题。代码跑错了，把它的逻辑用伪代码重写一遍，往往一眼能看出哪步错了，因为剥掉了语法噪音。</p>
+<br />
+
+<h2 id="应该怎么用伪代码来学习"><a href="#应该怎么用伪代码来学习" class="headerlink" title="应该怎么用伪代码来学习"></a>应该怎么用伪代码来学习</h2><ul>
+<li>第一步，读别人的代码时反向改写成伪代码。看到看不懂的代码别硬看，把它翻译成伪代码，剥掉语法，逻辑就清晰了，这在你学 C++ 类、指针时极有用。</li>
+<li>第二步，做题先写伪代码再写代码。先想好要几步、每步做什么，写出来再动手敲，你之前代码跑不出结果要反复改的问题，很多在写伪代码阶段就能提前暴露。</li>
+<li>第三步，写完代码后，用伪代码对一遍。检查是否和当初的思路一致，特别适合查输出不对但没报错这类问题。</li>
+<li>第四步，用伪代码对比不同算法。同一个题用伪代码写两版先比伪代码，再定用哪个。</li>
+<li>第五步，把伪代码当成翻译的中间稿。比如说同一个问题用不同的语言写，可以以伪代码为基本逻辑套不同的语法来写。</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author_group"><div class="post-copyright__author_img"><img class="post-copyright__author_img_front" src="/img/logo.png"></div><div class="post-copyright__author_name">ZYR</div><div class="post-copyright__author_desc"></div></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div id="quit-box" data-solitude-action="hideReward"></div></div></div><div class="post-copyright__notice"><span class="post-copyright-info">This original article uses the<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a>license. Please credit<a href="/">Hexo</a></span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__tag-list"></div></div></div><nav class="needEndHide pagination-post" id="pagination"><div class="prev-post pull-left"><a href="/2026/12/02/C++andC/"><div class="pagination-info"><div class="label">Previous</div><div class="prev_info">Untitled</div></div></a></div><div class="next-post pull-right"><a href="/2026/11/26/%E5%A4%9A%E6%A0%B7%E5%8C%96%E7%9A%84gcd/"><div class="pagination-info"><div class="label">Next</div><div class="next_info">gcd 出现的题型分类</div></div></a></div></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="card-info-avatar is-center"><div class="top-group"><div class="sayhi" id="sayhi" data-solitude-action="changeWittyWord"></div></div></div><div class="avatar"><img alt="Avatar" src="/img/logo.png"></div><div class="description"></div><div class="bottom-group"><span class="left"><div class="name">ZYR</div><div class="desc">心之所向，素履所往，生如逆旅，一苇以航。</div></span><div class="social-icons is-center"></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="solitude fas fa-bars"></i><span>Contents</span></div><div class="toc-content" id="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%86%8D%E5%AD%A6%E7%BA%BF%E6%80%A7%E8%A1%A8"><span class="toc-text">再学线性表</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%8F%92%E6%92%AD%E4%B8%80%E6%9D%A1%E2%80%94%E4%BC%AA%E4%BB%A3%E7%A0%81"><span class="toc-text">插播一条—伪代码</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%80%E4%B9%88%E6%98%AF%E4%BC%AA%E4%BB%A3%E7%A0%81"><span class="toc-text">什么是伪代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E7%94%A8%E4%BC%AA%E4%BB%A3%E7%A0%81"><span class="toc-text">为什么要用伪代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BA%94%E8%AF%A5%E6%80%8E%E4%B9%88%E7%94%A8%E4%BC%AA%E4%BB%A3%E7%A0%81%E6%9D%A5%E5%AD%A6%E4%B9%A0"><span class="toc-text">应该怎么用伪代码来学习</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="solitude fas fa-map"></i><span>Recent posts</span></div><div class="aside-list"><a class="aside-list-item" href="/2026/12/02/C++andC/" title="Untitled"><div class="content"><span class="title" href="/2026/12/02/C++andC/" title="Untitled">Untitled</span></div></a><a class="aside-list-item" href="/2026/12/02/Linear-list-again/" title="Untitled"><div class="content"><span class="title" href="/2026/12/02/Linear-list-again/" title="Untitled">Untitled</span></div></a><a class="aside-list-item" href="/2026/11/26/%E5%A4%9A%E6%A0%B7%E5%8C%96%E7%9A%84gcd/" title="gcd 出现的题型分类"><div class="content"><span class="title" href="/2026/11/26/%E5%A4%9A%E6%A0%B7%E5%8C%96%E7%9A%84gcd/" title="gcd 出现的题型分类">gcd 出现的题型分类</span><span class="categories" href="/2026/11/26/%E5%A4%9A%E6%A0%B7%E5%8C%96%E7%9A%84gcd/">编程学习</span></div></a><a class="aside-list-item" href="/2026/11/26/c-language-final-review/" title="C 语言易错知识点梳理"><div class="content"><span class="title" href="/2026/11/26/c-language-final-review/" title="C 语言易错知识点梳理">C 语言易错知识点梳理</span><span class="categories" href="/2026/11/26/c-language-final-review/">编程学习</span></div></a><a class="aside-list-item" href="/2026/11/18/%E5%88%9D%E5%AD%A6%E5%90%8E%E7%AB%AF/" title="初学后端"><div class="content"><span class="title" href="/2026/11/18/%E5%88%9D%E5%AD%A6%E5%90%8E%E7%AB%AF/" title="初学后端">初学后端</span><span class="categories" href="/2026/11/18/%E5%88%9D%E5%AD%A6%E5%90%8E%E7%AB%AF/">后端学习</span></div></a></div></div></div></div></main><footer id="footer"><div id="st-footer"></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div class="copyright">© 2023 - 2026 By<a class="footer-bar-link" href="/" title="ZYR">ZYR</a></div><div class="beian-group"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://hexo.io/" title="Framework: Hexo" heotip="Framework: Hexo">Framework: Hexo</a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/everfu/hexo-theme-solitude" title="Theme: Solitude" heotip="Theme: Solitude">Theme: Solitude</a></div></div><div class="footer-bar-right"></div></div></div><div class="comment-barrage needEndHide"></div></footer></div><div><!-- Critical scripts loaded synchronously--><script src="/js/utils.js?v=4.0.0"></script><!-- Non-critical scripts loaded asynchronously--><script defer src="/js/third_party/waterfall.min.js?v=4.0.0"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><!-- Feature-specific scripts loaded asynchronously--><!-- UI enhancement scripts--><script defer src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><!-- Music player scripts--><!-- Cover color processing scripts--><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+Solitude.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+</script><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><!-- Search functionality--><!-- Main module dynamically imports enabled first-party features.--><script type="module" src="/js/main.js?v=4.0.0"></script><script src="/js/click-effect.js"></script><script src="/js/touch-effect.js"></script><div class="js-pjax"></div></div><!-- pjax--><script>function initPjax() {
+    if (typeof Pjax === 'undefined') {
+        setTimeout(initPjax, 100);
+        return;
+    }
+
+    const instance = new Pjax({
+        elements: 'a:not([target="_blank"])',
+        selectors: ["title","#body-wrap","#site-config","meta[name=\"description\"]",".js-pjax","meta[property^=\"og:\"]","#config-diff",".rs_show",".rs_hide"],
+        cacheBust: false,
+        analytics: false,
+        scrollRestoration: false
+    })
+
+    // Pjax dispatches synthetic resize/scroll events on window after every selector switch.
+    // Use a Node target so injected listeners that call event.target.contains() remain compatible.
+    instance.onSwitch = function () {
+        this.state.numPendingSwitches--
+
+        if (this.state.numPendingSwitches === 0) {
+            document.dispatchEvent(new Event('resize', { bubbles: true }))
+            document.dispatchEvent(new Event('scroll', { bubbles: true }))
+            this.afterAllSwitches()
+        }
+    }
+
+    Solitude.pjax = instance;
+
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+        const newScript = document.createElement('script')
+        const content = item.text || item.textContent || item.innerHTML || ""
+        Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+        newScript.appendChild(document.createTextNode(content))
+        item.parentNode.replaceChild(newScript, item)
+    })
+
+    document.addEventListener('pjax:send', () => {
+        document.dispatchEvent(new CustomEvent('solitude:beforeNavigate'))
+        Solitude.disposePage?.()
+        Object.values(window.globalFn?.pjax || {}).forEach(dispose => dispose())
+        if (window.globalFn) window.globalFn.pjax = {}
+    })
+
+    document.addEventListener('pjax:complete', async () => {
+        await Solitude.refresh()
+
+        document.querySelectorAll('script[data-pjax]').forEach(item => {
+            const newScript = document.createElement('script')
+            const content = item.text || item.textContent || item.innerHTML || ""
+            Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+            newScript.appendChild(document.createTextNode(content))
+            item.parentNode.replaceChild(newScript, item)
+        })
+
+        Solitude.config.lazyload.enable && window.lazyLoadInstance?.update()
+        document.dispatchEvent(new CustomEvent('solitude:afterNavigate', {
+            detail: {page: Solitude.page}
+        }))
+
+    })
+
+    document.addEventListener('pjax:error', (e) => {
+        if (e.request.status === 404) {
+            Solitude.navigate('/404.html')
+        }
+    })
+}
+
+// 初始化 Pjax
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPjax);
+} else {
+    initPjax();
+}</script><!-- google adsense--></body></html>

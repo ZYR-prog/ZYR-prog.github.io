@@ -1,32 +1,119 @@
 /* ==========================================================
    自定义样式
-   1. 手机端文章字号
-   2. 右上角阅读进度挂件（黄色从圆长成椭圆）
+   1. 全端文章字号/行距调小（电脑端 + 手机端）
+   2. 代码块字号调小（比正文更小）
+   3. 正文表格横向滚动（列多可左右滑动，不再截断）
+   4. 右上角阅读进度挂件（黄色从圆长成椭圆）
    ========================================================== */
 
-/* ---------- 1. 手机端文章字号（仅 <=768px 生效，电脑端不变） ---------- */
+/* ---------- 1. 电脑端正文/标题字号（>768px） ---------- */
+/* 注意：本主题 html 根字号为 20px，故统一用 px 精确控制，避免 rem 换算偏大 */
+.post-content p {
+  font-size: 14px;        /* 原 0.9rem≈18px → 14px */
+  line-height: 1.55;      /* 原 1.7 */
+  letter-spacing: 0.3px;  /* 原 0.6px，同步收紧 */
+}
+
+.article-container.post-content h1 {
+  font-size: 20px;        /* 原 1.5rem≈30px → 20px */
+  line-height: 1.25;
+}
+
+.article-container.post-content h2 {
+  font-size: 17px;        /* 原 1.3rem≈26px → 17px */
+  line-height: 1.25;
+}
+
+.article-container.post-content h3,
+.article-container.post-content h4 {
+  font-size: 15px;        /* 原 1.1rem≈22px → 15px */
+  line-height: 1.25;
+}
+
+.post-content blockquote p {
+  font-size: 12px;
+}
+
+/* ---------- 2. 代码块字号（全端，比正文更小） ---------- */
+figure.highlight {
+  font-size: 12px;        /* 电脑端正文 12.8px → 代码 12px */
+  line-height: 1.5;       /* 原 1.6 */
+}
+
+/* 代码块头部（语言标签 / 工具栏）调小 */
+figure.highlight .highlight-tools {
+  font-size: 12px;        /* 原 16px */
+  height: 1.9em;
+}
+
+figure.highlight .highlight-tools .code-lang {
+  font-size: 1em;         /* 原 1.15em */
+}
+
+figure.highlight .highlight-tools .copy-button {
+  font-size: 14px;        /* 原 18px */
+}
+
+figure.highlight .highlight-tools .caption {
+  font-size: 11px;        /* 原 14px */
+}
+
+/* ---------- 3. 手机端（<=768px）在电脑端基础上进一步缩小 ---------- */
 @media screen and (max-width: 768px) {
   .post-content p {
-    font-size: 16px;
-    line-height: 1.75;
+    font-size: 13px;
+    line-height: 1.6;
   }
 
-  .post-content h1 {
-    font-size: 24px;
+  .article-container.post-content h1 {
+    font-size: 19px;
   }
 
-  .post-content h2 {
-    font-size: 22px;
+  .article-container.post-content h2 {
+    font-size: 17px;
   }
 
-  .post-content h3,
-  .post-content h4 {
-    font-size: 20px;
+  .article-container.post-content h3,
+  .article-container.post-content h4 {
+    font-size: 15px;
   }
 
   .post-content blockquote p {
-    font-size: 15px;
+    font-size: 12px;
   }
+
+  /* 手机端代码块着重调小，明显小于正文 13px */
+  figure.highlight {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  figure.highlight .highlight-tools {
+    font-size: 10px;      /* 头部更小 */
+    height: 1.8em;
+  }
+
+  figure.highlight .highlight-tools .copy-button {
+    font-size: 12px;
+  }
+}
+
+/* ---------- 4. 正文表格横向滚动（列多可左右滑动） ---------- */
+/* 只作用于正文直接子级的 table，不影响代码块内部的 table */
+.post-content > table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;       /* 表格盒固定在容器内，内容超出时内部横向滚动 */
+  -webkit-overflow-scrolling: touch;
+  white-space: nowrap;    /* 单元格内容不换行，让表格按自然宽度撑开 */
+  margin: 1rem 0;
+}
+
+.post-content > table td,
+.post-content > table th {
+  min-width: 80px;        /* 每列最小宽度，列一多就超出容器触发滚动 */
+  white-space: nowrap;
 }
 
 /* ---------- 2. 右上角阅读进度挂件 ---------- */
