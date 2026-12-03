@@ -99,24 +99,35 @@ figure.highlight .highlight-tools .caption {
 }
 
 /* ---------- 4. 正文表格横向滚动（JS 自动包裹 .table-wrap，全端可靠） ---------- */
-/* 表格保持原生 display:table，由外层容器滚动，电脑端/手机端表现一致 */
+/* 关键：不用 max-content（手机浏览器兼容差），改为表格宽度 auto + 单元格不换行，
+   让表格按内容自然撑宽，超出容器后由 .table-wrap 横向滚动 */
 .table-wrap {
   overflow-x: auto !important;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;  /* 手机端惯性滑动 */
   max-width: 100%;
   margin: 1rem 0;
 }
 
 .table-wrap > table {
-  display: table;          /* 原生表格布局，不用 display:block，避免手机端兼容问题 */
-  width: max-content;      /* 按内容自然宽度，列不被压缩 */
-  min-width: 100%;         /* 至少撑满容器 */
+  display: table !important;    /* 覆盖主题手机端 table{display:block} */
+  width: auto !important;       /* 单元格不换行时，表宽 = 内容最大宽度 */
+  min-width: 100%;              /* 窄表格仍撑满容器 */
+  overflow: visible !important; /* 避免表格自身再形成一层裁剪 */
   margin: 0;
 }
 
 .table-wrap > table td,
 .table-wrap > table th {
-  white-space: normal;     /* 单元格内允许换行 */
+  white-space: nowrap !important; /* 不换行，列多时表格必然比容器宽，产生可滚动距离 */
+  min-width: 100px;               /* 每列保留最小宽度 */
+}
+
+/* 手机端：文章容器不再裁剪横向溢出，避免滚动失效时表格内容被直接吞掉 */
+@media screen and (max-width: 768px) {
+  .article-container.has-table {
+    overflow: visible;
+  }
 }
 
 /* 无 JS 时的兜底：正文表格自身也可横向滚动 */
