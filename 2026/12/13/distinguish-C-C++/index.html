@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1"><title>对比学习C++ 与 C 语言 | Hexo</title><noscript>Enable JavaScript to view this site</noscript><link rel="icon" href="/img/logo.png"><link rel="stylesheet" href="/css/index.css?v=4.0.0"><link rel="canonical" href="https://zyr.dpdns.org/2026/12/13/distinguish-C-C++/index.html"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.0/css/all.min.css"><!-- Feature-specific CSS--><!-- aplayer--><!-- swiper--><!-- fancybox ui--><!-- katex--><!-- Open Graph--><meta name="description" content="对比学习C++ 与 C 语言： 数组、指针、字符串的不同之处 数组C 语言 里数组就是一块连续内存，长度必须在编译期定死（变长数组除外且不可靠），数组名基本就是个常量指针，int arr[10] 的 10 必须是常量，传参时数组会退化成指针、丢失长度信息，你只能另外传一个 size。 C++ 保"><!-- pwa--><meta name="apple-mobile-web-app-capable" content="Hexo"><meta name="theme-color" content="var(--efu-main)"><meta name="apple-mobile-web-app-status-bar-style" content="var(--efu-main)"><link rel="bookmark" href="/img/logo.png"><link rel="apple-touch-icon" href="/img/logo.png" sizes="180x180"><script>console.log(' %c Solitude %c ' + '4.0.0' + ' %c https://github.com/everfu/hexo-theme-solitude',
+    'background:#35495e ; padding: 1px; border-radius: 3px 0 0 3px;  color: #fff',
+    'background:#ff9a9a ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff',
+    'background:unset ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff')
+</script><link rel="stylesheet" href="/css/custom.css?v=20261203"><script>(()=>{
+        const parseConfig = (id) => {
+            const element = document.getElementById(id)
+            if (!element) return {}
+            try {
+                return JSON.parse(element.content?.textContent || element.textContent || '{}')
+            } catch (error) {
+                console.error('Invalid Solitude config:', error)
+                return {}
+            }
+        }
+        const saveToLocal = {
+            set: function setWithExpiry(key, value, ttl) {
+                if (ttl === 0)
+                    return
+                const now = new Date()
+                const expiryDay = ttl * 86400000
+                const item = {
+                    value: value,
+                    expiry: now.getTime() + expiryDay
+                }
+                localStorage.setItem(key, JSON.stringify(item))
+            },
+            get: function getWithExpiry(key) {
+                const itemStr = localStorage.getItem(key)
+
+                if (!itemStr) {
+                    return undefined
+                }
+                let item
+                try {
+                    item = JSON.parse(itemStr)
+                } catch (error) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                const now = new Date()
+
+                if (now.getTime() > item.expiry) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                return item.value
+            }
+        };
+        const resourceRequests = new Map()
+        const loadResource = (url, create) => {
+            const absoluteUrl = new URL(url, document.baseURI).href
+            if (resourceRequests.has(absoluteUrl)) return resourceRequests.get(absoluteUrl)
+            const request = new Promise((resolve, reject) => {
+                const element = create(absoluteUrl)
+                element.addEventListener('load', () => resolve(element), {once: true})
+                element.addEventListener('error', () => {
+                    resourceRequests.delete(absoluteUrl)
+                    reject(new Error('Unable to load ' + absoluteUrl))
+                }, {once: true})
+                document.head.appendChild(element)
+            })
+            resourceRequests.set(absoluteUrl, request)
+            return request
+        }
+        const api = window.Solitude || {}
+        window.Solitude = api
+        api.installLegacyAdapter = () => {
+            const aliases = {
+                utils: api,
+                sco: api,
+                GLOBAL_CONFIG: api.config
+            }
+            Object.entries(aliases).forEach(([name, value]) => {
+                if (name in window) return
+                Object.defineProperty(window, name, {
+                    configurable: true,
+                    enumerable: false,
+                    value
+                })
+            })
+        }
+        Object.defineProperties(api, {
+            config: {configurable: true, get: () => parseConfig('site-config')},
+            page: {configurable: true, get: () => parseConfig('config-diff')}
+        })
+        Object.assign(api, {
+            saveToLocal: saveToLocal,
+            loadStyle: (url, options = {}) => loadResource(url, href => {
+                const link = document.createElement('link')
+                link.rel = 'stylesheet'
+                link.href = href
+                if (options.id) link.id = options.id
+                return link
+            }),
+            loadScript: (url, options = {}) => {
+              if (url.includes('barrage')) api.installLegacyAdapter()
+              return loadResource(url, src => {
+                const script = document.createElement('script')
+                script.src = src
+                script.async = options.async !== false
+                Object.entries(options.attributes || {}).forEach(([key, value]) => script.setAttribute(key, value))
+                return script
+              })
+            },
+            addGlobalFn: (key, fn, name = false, parent = window) => {
+                const globalFn = parent.globalFn || {}
+                const keyObj = globalFn[key] || {}
+
+                if (name && keyObj[name]) return
+
+                name = name || Object.keys(keyObj).length
+                keyObj[name] = fn
+                globalFn[key] = keyObj
+                parent.globalFn = globalFn
+            },
+            addEventListenerPjax: (ele, event, fn, option = false) => {
+              ele.addEventListener(event, fn, option)
+              api.addGlobalFn('pjax', () => {
+                  ele.removeEventListener(event, fn, option)
+              })
+            },
+            diffDateFormat: (selector) => {
+                selector.forEach(item => {
+                    const date = new Date(item.getAttribute('datetime') || item.textContent);
+                    item.textContent = (date.getMonth() + 1).toString()+'/'+date.getDate().toString();
+                });
+            },
+        })
+        api.getCSS = (url, id = false) => api.loadStyle(url, {id})
+        api.getScript = (url, attr = {}) => api.loadScript(url, {attributes: attr})
+        api.on = (name, handler) => {
+            const eventName = 'solitude:' + name
+            document.addEventListener(eventName, handler)
+            return () => document.removeEventListener(eventName, handler)
+        }
+        api.navigate = url => api.pjax?.loadUrl ? api.pjax.loadUrl(url) : window.location.assign(url)
+    })()</script><!-- theme--><script>initTheme = () => {
+    const cachedMode = Solitude.saveToLocal.get('theme');
+    if (cachedMode === undefined)
+        document.documentElement.setAttribute('data-theme', 'dark');
+    else
+        document.documentElement.setAttribute('data-theme', cachedMode);
+    Solitude.rightMenu?.mode(cachedMode === undefined || cachedMode === 'dark')
+}
+initTheme()</script><template id="site-config">{"root":"/","runtime":"2023-04-20 00:00:00","lazyload":{"enable":false,"error":"/img/error_load.avif"},"copyright":false,"highlight":{"limit":200,"expand":true,"copy":true,"syntax":"highlight.js"},"friend_links":{"async":false,"path":"/links.json","total":0,"placeholder":"","default_avatar":"/img/default_avatar.avif","more_url":"/links/","loading":"Loading friend links...","error":"Unable to load friend links. Please try again.","retry":"Retry","random":"Visit a random friend link. Its safety and availability are not guaranteed. Selected: ⌈ ${name} ⌋","to":"Visit","more":"More","default_sort":"Default order","random_sort":"Random order","sort_label":"Change sort order","scroll_left":"Scroll left","scroll_right":"Scroll right"},"random_posts":["2026/12/13/class/","2026/12/13/distinguish-C-C++/","2026/12/04/StudyReference/","2026/12/02/Linear-list-again/","2026/12/02/C++andC/","2026/11/26/多样化的gcd/","2026/11/26/c-language-final-review/","2026/11/18/初学后端/"],"randomlink":false,"feature_modules":{"search":false,"post_ai":false,"friend_links":false,"music":false,"right_menu":false,"translate":true,"covercolor":false},"lang":{"theme":{"dark":"Dark mode enabled","light":"Light mode enabled"},"copy":{"success":"Copied","error":"Copy failed"},"backtop":"Back to top","time":{"day":" days ago","hour":" hours ago","just":"now","min":" minutes ago","month":" months ago"},"day":" days","f12":"Developer mode is enabled. Please follow the GPL.","totalk":"Type your comment directly; blank lines are fine."},"aside":{"state":{"morning":"✨ 早上好，新的一天开始了","noon":"🍲 午餐时间","afternoon":"🌞 下午好","night":"早点休息","goodnight":"晚安 😴"},"witty_words":[],"witty_comment":{"prefix":"Long time no see, ","back":"Welcome back, "}},"covercolor":{"enable":false,"mode":"local","api":"https://api.qjqq.cn/api/Imgcolor?img=","time":43200000},"comment":false,"lightbox":null,"right_menu":false,"translate":{"translateDelay":0,"defaultEncoding":2,"toSimplified":"Simplified","toTraditional":"Traditional","switchedToSimplified":"Switched to Simplified Chinese","switchedToTraditional":"Switched to Traditional Chinese"},"lure":false,"expire":false}</template><template id="config-diff">{"is_post":true,"is_page":false,"is_home":false,"page":"post","toc":true,"comment":false,"ai_text":false,"color":false}</template><meta name="generator" content="Hexo 8.1.2"></head><body id="body"><div id="console"><div class="console-content"><div class="console-card-group" data-solitude-action="onConsoleCardGroupClick" data-solitude-event="true"><div class="console-card-group-right"><div class="console-card tags" data-solitude-action="hideConsole"><div class="card-content"><div class="author-content-item-tips">Tags</div><div class="author-content-item-title">Explore topics</div></div><div class="card-tag-cloud"><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>2</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">数据结构<sup>1</sup></a><a href="/tags/%E7%BA%BF%E6%80%A7%E8%A1%A8/">线性表<sup>1</sup></a><a href="/tags/%E6%89%80%E6%80%9D%E6%89%80%E6%83%B3/">所思所想<sup>1</sup></a><a href="/tags/%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92/">学习计划<sup>1</sup></a><a href="/tags/C/">C++<sup>3</sup></a><a href="/tags/%E5%BC%95%E7%94%A8/">引用<sup>1</sup></a><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>4</sup></a><a href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/">类与对象<sup>1</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div><div class="console-card history" data-solitude-action="hideConsole"><ul class="card-archive-list"><li class="item"><a href="/archives/2026/12/"><span class="date">2026/12</span><div class="count-group"><span class="count">5</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/2026/11/"><span class="date">2026/11</span><div class="count-group"><span class="count">3</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/"><span class="date">All posts</span><div class="count-group"><span class="count">8</span><span class="unit">Posts</span></div></a></li></ul></div></div></div><div class="button-group"><div class="console-btn-item"><span class="darkmode_switchbutton" data-solitude-action="toggleTheme" title="Theme" heotip="Theme"><i class="solitude fas fa-circle-half-stroke"></i></span></div><div class="console-btn-item" id="consoleHideAside"><span class="asideSwitch" data-solitude-action="switchHideAside" title="Sidebar" heotip="Sidebar"><i class="solitude fas fa-arrows-left-right-to-line"></i></span></div></div></div><div class="console-mask" data-solitude-action="hideConsole"></div></div><div id="sidebar" style="zoom: 1;"><div id="menu-mask" style="display: none;"></div><div id="sidebar-menus"><div class="site-data"><div class="data-item is-center"><div class="data-item-link"><a href="/archives/"><div class="headline">Archives</div><div class="length-num">8</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/categories/"><div class="headline">Categories</div><div class="length-num">4</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/tags/"><div class="headline">Tags</div><div class="length-num">14</div></a></div></div></div><span class="sidebar-menu-item-title">Function</span><div class="sidebar-menu-item"><span class="darkmode_switchbutton menu-child" data-solitude-action="toggleTheme"><i class="solitude fas fa-circle-half-stroke"></i><span>Display mode</span></span></div><span class="sidebar-menu-item-title">Tags</span><div class="card-tags"><div class="card-tag-cloud"><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>2</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">数据结构<sup>1</sup></a><a href="/tags/%E7%BA%BF%E6%80%A7%E8%A1%A8/">线性表<sup>1</sup></a><a href="/tags/%E6%89%80%E6%80%9D%E6%89%80%E6%83%B3/">所思所想<sup>1</sup></a><a href="/tags/%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92/">学习计划<sup>1</sup></a><a href="/tags/C/">C++<sup>3</sup></a><a href="/tags/%E5%BC%95%E7%94%A8/">引用<sup>1</sup></a><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>4</sup></a><a href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/">类与对象<sup>1</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav class="show" id="nav" data-solitude-action="onNavBlankClickCloseConsole" data-solitude-event="true"><div id="nav-group"><div id="blog_name"><a href="/" title="Back to home" id="site-name" heotip="Back to home"><span class="title">早上好</span><i class="solitude fas fa-home"></i></a></div><div id="page-name-mask"><div id="page-name"><a id="page-name-text" data-solitude-action="toTop" title="Back to top" heotip="Back to top">对比学习C++ 与 C 语言</a></div></div><div id="menus"></div><div id="nav-left"></div><div id="nav-right"><div class="nav-button" id="nav-totop" data-solitude-action="toTop" title="Back to top" heotip="Back to top"><a class="totopbtn"><i class="solitude fas fa-arrow-up"></i><span class="totop-fill"><span id="percent">1</span></span></a></div><div id="toggle-menu"><a class="site-page"><i class="solitude fas fa-bars"></i></a></div></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original" title="Licensed under Original.">Original</a><span class="post-meta-categories"><a class="post-meta-categories" href="/categories/%E6%89%80%E6%80%9D%E6%89%80%E6%83%B3/">所思所想</a></span><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/C/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>C++</span></a><a class="post-meta__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>知识分享</span></a></div></div></div></div><h1 class="post-title">对比学习C++ 与 C 语言</h1><div id="post-meta"><div class="meta-secondline"></div></div></div><div class="post-radius-bottom"></div><article class="post-content article-container"><h1 id="对比学习C-与-C-语言："><a href="#对比学习C-与-C-语言：" class="headerlink" title="对比学习C++ 与 C 语言："></a>对比学习C++ 与 C 语言：</h1><ul>
+<li>数组、指针、字符串的不同之处<hr>
+</li>
+</ul>
+<h2 id="数组"><a href="#数组" class="headerlink" title="数组"></a>数组</h2><p>C 语言 里数组就是一块连续内存，长度必须在编译期定死（变长数组除外且不可靠），数组名基本就是个常量指针，int arr[10] 的 10 必须是常量，传参时数组会退化成指针、丢失长度信息，你只能另外传一个 size。</p>
+<p>C++ 保留了 C 的这套原生数组，但 额外提供了 std::array 和 std::vector 。<strong>std::array</strong> 是定长但自带大小信息，<strong>std::vector</strong> 是 可以动态增长 的数组，内部自动管理内存、自动扩容、自动释放。 C 里要自己 malloc&#x2F;realloc&#x2F;free 的活儿，C++ 的 vector 自己全干了。另外 C++ 的范围 for（for (auto&amp; x : arr)）让遍历数组不用再数下标。</p>
+<h2 id="指针"><a href="#指针" class="headerlink" title="指针"></a>指针</h2><p>C 语言 的指针是核心工具也是主要痛点：所有动态内存靠 malloc&#x2F;free，忘记释放就内存泄漏，释放后还用就野指针，指针运算直接操作地址，二次释放会崩。</p>
+<p>C++ 里的裸指针语法和 C 一样，但 主流写法已经不推荐手动管内存了 ，改用 智能指针 ：<strong>std::unique_ptr</strong>（独占所有权，超作用域自动释放）、<strong>std::shared_ptr</strong>（引用计数共享）、<strong>std::weak_ptr</strong>（打破循环引用）。这套 RAII 机制让内存 自动释放 ，从根上减少了 C 里的泄漏和悬空问题。</p>
+<p>此外 C++ 有 引用 这个更安全的“别名”，很多原本用指针的地方（尤其传参）改用引用，不用判空、不用解引用，代码更干净。（详情请看另一篇“引用”</p>
+<h2 id="字符串"><a href="#字符串" class="headerlink" title="字符串"></a>字符串</h2><p>这是差别最大的地方。</p>
+<p>C 语言 里的字符串就是 char 数组 + 结尾的 ‘\0’ ，本质是一个裸指针 char*。所有操作靠 strlen、strcpy、strcat、strcmp 这些函数。</p>
+<p>C++ 有 <strong>std::string</strong> 这个专门的字符串类。它自动管理内存、自动扩容，直接支持 + 拼接、&#x3D;&#x3D; 比较、.size() 取长度、.substr() 截取、.find() 查找， 不再需要操心 \0 和缓冲区大小 ，也不会像 strcpy 那样溢出。C 里一长串 strlen&#x2F;strcpy 组合，C++ 里往往一行 s1 + s2 或 s1 &#x3D;&#x3D; s2 就完了。当然 C++ 也兼容 C 的 char* 和那些字符串函数，但新代码基本都用 std::string。</p>
+<h2 id="贯穿三者的核心区别"><a href="#贯穿三者的核心区别" class="headerlink" title="贯穿三者的核心区别"></a>贯穿三者的核心区别</h2><p>C 把 内存和安全的责任全交给程序员 ：数组自己管长度、指针自己管释放、字符串自己管 \0 和缓冲区，自由但危险。</p>
+<p>C++ 在保留 C 全部底层能力的同时， 用类把常用数据结构封起来、用 RAII 让资源自动释放 ：数组升级成 vector&#x2F;array、指针升级成智能指针、字符串升级成 string。也就是说，同样一件事，C 让你“手动操作原始内存”，C++ 给你“现成、自动、安全的高级封装”，但底层依然是那套 C 的机制。</p>
+<p>自言自语：其实呢 这些标重点号的这些东西我还没有学。怪不得说 C++ 高级呢，要学这么多。后续学到相关内容再到这篇文章里更新。</p>
+</article><div class="post-copyright"><div class="post-copyright__author_group"><div class="post-copyright__author_img"><img class="post-copyright__author_img_front" src="/img/logo.png"></div><div class="post-copyright__author_name">ZYR</div><div class="post-copyright__author_desc"></div></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div id="quit-box" data-solitude-action="hideReward"></div></div></div><div class="post-copyright__notice"><span class="post-copyright-info">This original article uses the<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a>license. Please credit<a href="/">Hexo</a></span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/C/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>C++<span class="tagsPageCount">3</span></span></a><a class="post-meta__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>知识分享<span class="tagsPageCount">4</span></span></a></div></div></div><nav class="needEndHide pagination-post" id="pagination"><div class="prev-post pull-left"><a href="/2026/12/13/class/"><div class="pagination-info"><div class="label">Previous</div><div class="prev_info">C++ 类与对象</div></div></a></div><div class="next-post pull-right"><a href="/2026/12/04/StudyReference/"><div class="pagination-info"><div class="label">Next</div><div class="next_info">引用</div></div></a></div></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="card-info-avatar is-center"><div class="top-group"><div class="sayhi" id="sayhi" data-solitude-action="changeWittyWord"></div></div></div><div class="avatar"><img alt="Avatar" src="/img/logo.png"></div><div class="description"></div><div class="bottom-group"><span class="left"><div class="name">ZYR</div><div class="desc">心之所向，素履所往，生如逆旅，一苇以航。</div></span><div class="social-icons is-center"></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="solitude fas fa-bars"></i><span>Contents</span></div><div class="toc-content" id="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AF%B9%E6%AF%94%E5%AD%A6%E4%B9%A0C-%E4%B8%8E-C-%E8%AF%AD%E8%A8%80%EF%BC%9A"><span class="toc-text">对比学习C++ 与 C 语言：</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%B0%E7%BB%84"><span class="toc-text">数组</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8C%87%E9%92%88"><span class="toc-text">指针</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%97%E7%AC%A6%E4%B8%B2"><span class="toc-text">字符串</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B4%AF%E7%A9%BF%E4%B8%89%E8%80%85%E7%9A%84%E6%A0%B8%E5%BF%83%E5%8C%BA%E5%88%AB"><span class="toc-text">贯穿三者的核心区别</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="solitude fas fa-map"></i><span>Recent posts</span></div><div class="aside-list"><a class="aside-list-item" href="/2026/12/13/class/" title="C++ 类与对象"><div class="content"><span class="title" href="/2026/12/13/class/" title="C++ 类与对象">C++ 类与对象</span><span class="categories" href="/2026/12/13/class/">C++</span></div></a><a class="aside-list-item" href="/2026/12/13/distinguish-C-C++/" title="对比学习C++ 与 C 语言"><div class="content"><span class="title" href="/2026/12/13/distinguish-C-C++/" title="对比学习C++ 与 C 语言">对比学习C++ 与 C 语言</span><span class="categories" href="/2026/12/13/distinguish-C-C++/">所思所想</span></div></a><a class="aside-list-item" href="/2026/12/04/StudyReference/" title="引用"><div class="content"><span class="title" href="/2026/12/04/StudyReference/" title="引用">引用</span><span class="categories" href="/2026/12/04/StudyReference/">C++</span></div></a><a class="aside-list-item" href="/2026/12/02/Linear-list-again/" title="再学线性表"><div class="content"><span class="title" href="/2026/12/02/Linear-list-again/" title="再学线性表">再学线性表</span><span class="categories" href="/2026/12/02/Linear-list-again/">编程学习</span></div></a><a class="aside-list-item" href="/2026/12/02/C++andC/" title="为什么课程设置软工先学 C++ 而不是 C"><div class="content"><span class="title" href="/2026/12/02/C++andC/" title="为什么课程设置软工先学 C++ 而不是 C">为什么课程设置软工先学 C++ 而不是 C</span><span class="categories" href="/2026/12/02/C++andC/">所思所想</span></div></a></div></div></div></div></main><footer id="footer"><div id="st-footer"></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div class="copyright">© 2023 - 2026 By<a class="footer-bar-link" href="/" title="ZYR">ZYR</a></div><div class="beian-group"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://hexo.io/" title="Framework: Hexo" heotip="Framework: Hexo">Framework: Hexo</a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/everfu/hexo-theme-solitude" title="Theme: Solitude" heotip="Theme: Solitude">Theme: Solitude</a></div></div><div class="footer-bar-right"></div></div></div><div class="comment-barrage needEndHide"></div></footer></div><div><!-- Critical scripts loaded synchronously--><script src="/js/utils.js?v=4.0.0"></script><!-- Non-critical scripts loaded asynchronously--><script defer src="/js/third_party/waterfall.min.js?v=4.0.0"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><!-- Feature-specific scripts loaded asynchronously--><!-- UI enhancement scripts--><script defer src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><!-- Music player scripts--><!-- Cover color processing scripts--><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+Solitude.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+</script><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><!-- Search functionality--><!-- Main module dynamically imports enabled first-party features.--><script type="module" src="/js/main.js?v=4.0.0"></script><script src="/js/click-effect.js"></script><script src="/js/touch-effect.js"></script><script src="/js/table-scroll.js?v=20261203"></script><div class="js-pjax"></div></div><!-- pjax--><script>function initPjax() {
+    if (typeof Pjax === 'undefined') {
+        setTimeout(initPjax, 100);
+        return;
+    }
+
+    const instance = new Pjax({
+        elements: 'a:not([target="_blank"])',
+        selectors: ["title","#body-wrap","#site-config","meta[name=\"description\"]",".js-pjax","meta[property^=\"og:\"]","#config-diff",".rs_show",".rs_hide"],
+        cacheBust: false,
+        analytics: false,
+        scrollRestoration: false
+    })
+
+    // Pjax dispatches synthetic resize/scroll events on window after every selector switch.
+    // Use a Node target so injected listeners that call event.target.contains() remain compatible.
+    instance.onSwitch = function () {
+        this.state.numPendingSwitches--
+
+        if (this.state.numPendingSwitches === 0) {
+            document.dispatchEvent(new Event('resize', { bubbles: true }))
+            document.dispatchEvent(new Event('scroll', { bubbles: true }))
+            this.afterAllSwitches()
+        }
+    }
+
+    Solitude.pjax = instance;
+
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+        const newScript = document.createElement('script')
+        const content = item.text || item.textContent || item.innerHTML || ""
+        Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+        newScript.appendChild(document.createTextNode(content))
+        item.parentNode.replaceChild(newScript, item)
+    })
+
+    document.addEventListener('pjax:send', () => {
+        document.dispatchEvent(new CustomEvent('solitude:beforeNavigate'))
+        Solitude.disposePage?.()
+        Object.values(window.globalFn?.pjax || {}).forEach(dispose => dispose())
+        if (window.globalFn) window.globalFn.pjax = {}
+    })
+
+    document.addEventListener('pjax:complete', async () => {
+        await Solitude.refresh()
+
+        document.querySelectorAll('script[data-pjax]').forEach(item => {
+            const newScript = document.createElement('script')
+            const content = item.text || item.textContent || item.innerHTML || ""
+            Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+            newScript.appendChild(document.createTextNode(content))
+            item.parentNode.replaceChild(newScript, item)
+        })
+
+        Solitude.config.lazyload.enable && window.lazyLoadInstance?.update()
+        document.dispatchEvent(new CustomEvent('solitude:afterNavigate', {
+            detail: {page: Solitude.page}
+        }))
+
+    })
+
+    document.addEventListener('pjax:error', (e) => {
+        if (e.request.status === 404) {
+            Solitude.navigate('/404.html')
+        }
+    })
+}
+
+// 初始化 Pjax
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPjax);
+} else {
+    initPjax();
+}</script><!-- google adsense--></body></html>

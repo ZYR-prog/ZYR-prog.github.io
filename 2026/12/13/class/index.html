@@ -1,0 +1,378 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ 类与对象 | Hexo</title><noscript>Enable JavaScript to view this site</noscript><link rel="icon" href="/img/logo.png"><link rel="stylesheet" href="/css/index.css?v=4.0.0"><link rel="canonical" href="https://zyr.dpdns.org/2026/12/13/class/index.html"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.0/css/all.min.css"><!-- Feature-specific CSS--><!-- aplayer--><!-- swiper--><!-- fancybox ui--><!-- katex--><!-- Open Graph--><meta name="description" content="C++ 类与对象详解类与对象是 C++ 面向对象编程的核心。简单说： 类是一种自定义数据类型，描述了数据（成员变量）和操作数据的函数（成员函数）；对象是这个类型的实例。 一、类的基本写法1.1 基本结构12345678910class Point &amp;#123;private:"><!-- pwa--><meta name="apple-mobile-web-app-capable" content="Hexo"><meta name="theme-color" content="var(--efu-main)"><meta name="apple-mobile-web-app-status-bar-style" content="var(--efu-main)"><link rel="bookmark" href="/img/logo.png"><link rel="apple-touch-icon" href="/img/logo.png" sizes="180x180"><script>console.log(' %c Solitude %c ' + '4.0.0' + ' %c https://github.com/everfu/hexo-theme-solitude',
+    'background:#35495e ; padding: 1px; border-radius: 3px 0 0 3px;  color: #fff',
+    'background:#ff9a9a ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff',
+    'background:unset ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff')
+</script><link rel="stylesheet" href="/css/custom.css?v=20261203"><script>(()=>{
+        const parseConfig = (id) => {
+            const element = document.getElementById(id)
+            if (!element) return {}
+            try {
+                return JSON.parse(element.content?.textContent || element.textContent || '{}')
+            } catch (error) {
+                console.error('Invalid Solitude config:', error)
+                return {}
+            }
+        }
+        const saveToLocal = {
+            set: function setWithExpiry(key, value, ttl) {
+                if (ttl === 0)
+                    return
+                const now = new Date()
+                const expiryDay = ttl * 86400000
+                const item = {
+                    value: value,
+                    expiry: now.getTime() + expiryDay
+                }
+                localStorage.setItem(key, JSON.stringify(item))
+            },
+            get: function getWithExpiry(key) {
+                const itemStr = localStorage.getItem(key)
+
+                if (!itemStr) {
+                    return undefined
+                }
+                let item
+                try {
+                    item = JSON.parse(itemStr)
+                } catch (error) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                const now = new Date()
+
+                if (now.getTime() > item.expiry) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                return item.value
+            }
+        };
+        const resourceRequests = new Map()
+        const loadResource = (url, create) => {
+            const absoluteUrl = new URL(url, document.baseURI).href
+            if (resourceRequests.has(absoluteUrl)) return resourceRequests.get(absoluteUrl)
+            const request = new Promise((resolve, reject) => {
+                const element = create(absoluteUrl)
+                element.addEventListener('load', () => resolve(element), {once: true})
+                element.addEventListener('error', () => {
+                    resourceRequests.delete(absoluteUrl)
+                    reject(new Error('Unable to load ' + absoluteUrl))
+                }, {once: true})
+                document.head.appendChild(element)
+            })
+            resourceRequests.set(absoluteUrl, request)
+            return request
+        }
+        const api = window.Solitude || {}
+        window.Solitude = api
+        api.installLegacyAdapter = () => {
+            const aliases = {
+                utils: api,
+                sco: api,
+                GLOBAL_CONFIG: api.config
+            }
+            Object.entries(aliases).forEach(([name, value]) => {
+                if (name in window) return
+                Object.defineProperty(window, name, {
+                    configurable: true,
+                    enumerable: false,
+                    value
+                })
+            })
+        }
+        Object.defineProperties(api, {
+            config: {configurable: true, get: () => parseConfig('site-config')},
+            page: {configurable: true, get: () => parseConfig('config-diff')}
+        })
+        Object.assign(api, {
+            saveToLocal: saveToLocal,
+            loadStyle: (url, options = {}) => loadResource(url, href => {
+                const link = document.createElement('link')
+                link.rel = 'stylesheet'
+                link.href = href
+                if (options.id) link.id = options.id
+                return link
+            }),
+            loadScript: (url, options = {}) => {
+              if (url.includes('barrage')) api.installLegacyAdapter()
+              return loadResource(url, src => {
+                const script = document.createElement('script')
+                script.src = src
+                script.async = options.async !== false
+                Object.entries(options.attributes || {}).forEach(([key, value]) => script.setAttribute(key, value))
+                return script
+              })
+            },
+            addGlobalFn: (key, fn, name = false, parent = window) => {
+                const globalFn = parent.globalFn || {}
+                const keyObj = globalFn[key] || {}
+
+                if (name && keyObj[name]) return
+
+                name = name || Object.keys(keyObj).length
+                keyObj[name] = fn
+                globalFn[key] = keyObj
+                parent.globalFn = globalFn
+            },
+            addEventListenerPjax: (ele, event, fn, option = false) => {
+              ele.addEventListener(event, fn, option)
+              api.addGlobalFn('pjax', () => {
+                  ele.removeEventListener(event, fn, option)
+              })
+            },
+            diffDateFormat: (selector) => {
+                selector.forEach(item => {
+                    const date = new Date(item.getAttribute('datetime') || item.textContent);
+                    item.textContent = (date.getMonth() + 1).toString()+'/'+date.getDate().toString();
+                });
+            },
+        })
+        api.getCSS = (url, id = false) => api.loadStyle(url, {id})
+        api.getScript = (url, attr = {}) => api.loadScript(url, {attributes: attr})
+        api.on = (name, handler) => {
+            const eventName = 'solitude:' + name
+            document.addEventListener(eventName, handler)
+            return () => document.removeEventListener(eventName, handler)
+        }
+        api.navigate = url => api.pjax?.loadUrl ? api.pjax.loadUrl(url) : window.location.assign(url)
+    })()</script><!-- theme--><script>initTheme = () => {
+    const cachedMode = Solitude.saveToLocal.get('theme');
+    if (cachedMode === undefined)
+        document.documentElement.setAttribute('data-theme', 'dark');
+    else
+        document.documentElement.setAttribute('data-theme', cachedMode);
+    Solitude.rightMenu?.mode(cachedMode === undefined || cachedMode === 'dark')
+}
+initTheme()</script><template id="site-config">{"root":"/","runtime":"2023-04-20 00:00:00","lazyload":{"enable":false,"error":"/img/error_load.avif"},"copyright":false,"highlight":{"limit":200,"expand":true,"copy":true,"syntax":"highlight.js"},"friend_links":{"async":false,"path":"/links.json","total":0,"placeholder":"","default_avatar":"/img/default_avatar.avif","more_url":"/links/","loading":"Loading friend links...","error":"Unable to load friend links. Please try again.","retry":"Retry","random":"Visit a random friend link. Its safety and availability are not guaranteed. Selected: ⌈ ${name} ⌋","to":"Visit","more":"More","default_sort":"Default order","random_sort":"Random order","sort_label":"Change sort order","scroll_left":"Scroll left","scroll_right":"Scroll right"},"random_posts":["2026/12/02/Linear-list-again/","2026/12/02/C++andC/","2026/12/04/StudyReference/","2026/11/26/c-language-final-review/","2026/12/13/class/","2026/12/13/distinguish-C-C++/","2026/11/18/初学后端/","2026/11/26/多样化的gcd/"],"randomlink":false,"feature_modules":{"search":false,"post_ai":false,"friend_links":false,"music":false,"right_menu":false,"translate":true,"covercolor":false},"lang":{"theme":{"dark":"Dark mode enabled","light":"Light mode enabled"},"copy":{"success":"Copied","error":"Copy failed"},"backtop":"Back to top","time":{"day":" days ago","hour":" hours ago","just":"now","min":" minutes ago","month":" months ago"},"day":" days","f12":"Developer mode is enabled. Please follow the GPL.","totalk":"Type your comment directly; blank lines are fine."},"aside":{"state":{"morning":"✨ 早上好，新的一天开始了","noon":"🍲 午餐时间","afternoon":"🌞 下午好","night":"早点休息","goodnight":"晚安 😴"},"witty_words":[],"witty_comment":{"prefix":"Long time no see, ","back":"Welcome back, "}},"covercolor":{"enable":false,"mode":"local","api":"https://api.qjqq.cn/api/Imgcolor?img=","time":43200000},"comment":false,"lightbox":null,"right_menu":false,"translate":{"translateDelay":0,"defaultEncoding":2,"toSimplified":"Simplified","toTraditional":"Traditional","switchedToSimplified":"Switched to Simplified Chinese","switchedToTraditional":"Switched to Traditional Chinese"},"lure":false,"expire":false}</template><template id="config-diff">{"is_post":true,"is_page":false,"is_home":false,"page":"post","toc":true,"comment":false,"ai_text":false,"color":false}</template><meta name="generator" content="Hexo 8.1.2"></head><body id="body"><div id="console"><div class="console-content"><div class="console-card-group" data-solitude-action="onConsoleCardGroupClick" data-solitude-event="true"><div class="console-card-group-right"><div class="console-card tags" data-solitude-action="hideConsole"><div class="card-content"><div class="author-content-item-tips">Tags</div><div class="author-content-item-title">Explore topics</div></div><div class="card-tag-cloud"><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>2</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">数据结构<sup>1</sup></a><a href="/tags/%E7%BA%BF%E6%80%A7%E8%A1%A8/">线性表<sup>1</sup></a><a href="/tags/%E6%89%80%E6%80%9D%E6%89%80%E6%83%B3/">所思所想<sup>1</sup></a><a href="/tags/%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92/">学习计划<sup>1</sup></a><a href="/tags/C/">C++<sup>3</sup></a><a href="/tags/%E5%BC%95%E7%94%A8/">引用<sup>1</sup></a><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>4</sup></a><a href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/">类与对象<sup>1</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div><div class="console-card history" data-solitude-action="hideConsole"><ul class="card-archive-list"><li class="item"><a href="/archives/2026/12/"><span class="date">2026/12</span><div class="count-group"><span class="count">5</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/2026/11/"><span class="date">2026/11</span><div class="count-group"><span class="count">3</span><span class="unit">Posts</span></div></a></li><li class="item"><a href="/archives/"><span class="date">All posts</span><div class="count-group"><span class="count">8</span><span class="unit">Posts</span></div></a></li></ul></div></div></div><div class="button-group"><div class="console-btn-item"><span class="darkmode_switchbutton" data-solitude-action="toggleTheme" title="Theme" heotip="Theme"><i class="solitude fas fa-circle-half-stroke"></i></span></div><div class="console-btn-item" id="consoleHideAside"><span class="asideSwitch" data-solitude-action="switchHideAside" title="Sidebar" heotip="Sidebar"><i class="solitude fas fa-arrows-left-right-to-line"></i></span></div></div></div><div class="console-mask" data-solitude-action="hideConsole"></div></div><div id="sidebar" style="zoom: 1;"><div id="menu-mask" style="display: none;"></div><div id="sidebar-menus"><div class="site-data"><div class="data-item is-center"><div class="data-item-link"><a href="/archives/"><div class="headline">Archives</div><div class="length-num">8</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/categories/"><div class="headline">Categories</div><div class="length-num">4</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/tags/"><div class="headline">Tags</div><div class="length-num">14</div></a></div></div></div><span class="sidebar-menu-item-title">Function</span><div class="sidebar-menu-item"><span class="darkmode_switchbutton menu-child" data-solitude-action="toggleTheme"><i class="solitude fas fa-circle-half-stroke"></i><span>Display mode</span></span></div><span class="sidebar-menu-item-title">Tags</span><div class="card-tags"><div class="card-tag-cloud"><a href="/tags/%E7%AE%97%E6%B3%95/">算法<sup>2</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">数据结构<sup>1</sup></a><a href="/tags/%E7%BA%BF%E6%80%A7%E8%A1%A8/">线性表<sup>1</sup></a><a href="/tags/%E6%89%80%E6%80%9D%E6%89%80%E6%83%B3/">所思所想<sup>1</sup></a><a href="/tags/%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92/">学习计划<sup>1</sup></a><a href="/tags/C/">C++<sup>3</sup></a><a href="/tags/%E5%BC%95%E7%94%A8/">引用<sup>1</sup></a><a href="/tags/C%E8%AF%AD%E8%A8%80/">C语言<sup>1</sup></a><a href="/tags/%E6%9C%9F%E6%9C%AB%E5%A4%8D%E4%B9%A0/">期末复习<sup>1</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/">知识分享<sup>4</sup></a><a href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/">类与对象<sup>1</sup></a><a href="/tags/%E5%90%8E%E7%AB%AF/">后端<sup>1</sup></a><a href="/tags/gcd/">gcd<sup>1</sup></a><a href="/tags/%E6%95%B0%E8%AE%BA/">数论<sup>1</sup></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav class="show" id="nav" data-solitude-action="onNavBlankClickCloseConsole" data-solitude-event="true"><div id="nav-group"><div id="blog_name"><a href="/" title="Back to home" id="site-name" heotip="Back to home"><span class="title">早上好</span><i class="solitude fas fa-home"></i></a></div><div id="page-name-mask"><div id="page-name"><a id="page-name-text" data-solitude-action="toTop" title="Back to top" heotip="Back to top">C++ 类与对象</a></div></div><div id="menus"></div><div id="nav-left"></div><div id="nav-right"><div class="nav-button" id="nav-totop" data-solitude-action="toTop" title="Back to top" heotip="Back to top"><a class="totopbtn"><i class="solitude fas fa-arrow-up"></i><span class="totop-fill"><span id="percent">1</span></span></a></div><div id="toggle-menu"><a class="site-page"><i class="solitude fas fa-bars"></i></a></div></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original" title="Licensed under Original.">Original</a><span class="post-meta-categories"><a class="post-meta-categories" href="/categories/C/">C++</a></span><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/C/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>C++</span></a><a class="post-meta__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>知识分享</span></a><a class="post-meta__tags" href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>类与对象</span></a></div></div></div></div><h1 class="post-title">C++ 类与对象</h1><div id="post-meta"><div class="meta-secondline"></div></div></div><div class="post-radius-bottom"></div><article class="post-content article-container"><h1 id="C-类与对象详解"><a href="#C-类与对象详解" class="headerlink" title="C++ 类与对象详解"></a>C++ 类与对象详解</h1><p>类与对象是 C++ 面向对象编程的核心。简单说： <strong>类是一种自定义数据类型，描述了数据（成员变量）和操作数据的函数（成员函数）；对象是这个类型的实例。</strong></p>
+<hr>
+<h2 id="一、类的基本写法"><a href="#一、类的基本写法" class="headerlink" title="一、类的基本写法"></a>一、类的基本写法</h2><h3 id="1-1-基本结构"><a href="#1-1-基本结构" class="headerlink" title="1.1 基本结构"></a>1.1 基本结构</h3><figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Point</span> &#123;</span><br><span class="line"><span class="keyword">private</span>:              <span class="comment">// 访问控制，默认 private</span></span><br><span class="line">    <span class="type">double</span> x;</span><br><span class="line">    <span class="type">double</span> y;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setXY</span><span class="params">(<span class="type">double</span> a, <span class="type">double</span> b)</span></span>;</span><br><span class="line">    <span class="function"><span class="type">double</span> <span class="title">getX</span><span class="params">()</span> <span class="type">const</span></span>;</span><br><span class="line">    <span class="function"><span class="type">double</span> <span class="title">getY</span><span class="params">()</span> <span class="type">const</span></span>;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<br />
+
+<p>一个类通常包含四个部分： 类名 、 数据成员 （属性）、 成员函数 （方法）、 访问控制符 。</p>
+<h3 id="1-2-成员函数的两种定义方式"><a href="#1-2-成员函数的两种定义方式" class="headerlink" title="1.2 成员函数的两种定义方式"></a>1.2 成员函数的两种定义方式</h3><p>方式一：类内定义 （函数体写在类里面，编译器倾向于当作 inline 函数）</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">class Point &#123;</span><br><span class="line">public:</span><br><span class="line">    double getX() const &#123; return x; &#125;</span><br><span class="line">private:</span><br><span class="line">    double x = 0;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>方式二：类外定义 ，要用 类名:: 限定作用域</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">double Point::getX() const &#123; return x; &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="容易忽略的细节"><a href="#容易忽略的细节" class="headerlink" title="容易忽略的细节"></a>容易忽略的细节</h3><p>const 成员函数。 写法是 double getX() const;，const 写在参数表后面，表示”这个函数不会修改对象的成员变量”。 常对象只能调用 const 成员函数 ，这是很常用的规则。</p>
+<br />
+
+<p>this 指针。 每个非静态成员函数里都有一个隐含的 this 指针，指向调用它的对象。this-&gt;x 与 x 等价，返回对象自身常用 return *this;。</p>
+<h2 id="成员访问控制"><a href="#成员访问控制" class="headerlink" title="成员访问控制"></a>成员访问控制</h2><h3 id="三种访问级别"><a href="#三种访问级别" class="headerlink" title="三种访问级别"></a>三种访问级别</h3><p>private（私有） ：只有本类的成员函数和友元可以访问。这是类的默认级别，也是封装的实现手段。</p>
+<p>protected（保护） ：本类成员函数、友元、 派生类 可以访问。它和 private 的差别只在继承时体现。</p>
+<p>public（公有） ：任何地方都可以访问，构成类的对外接口。</p>
+<h3 id="访问控制的对象是”名字”，不是”对象”"><a href="#访问控制的对象是”名字”，不是”对象”" class="headerlink" title="访问控制的对象是”名字”，不是”对象”"></a>访问控制的对象是”名字”，不是”对象”</h3><p>访问控制是编译期对名字的检查 ，同一类的不同对象之间可以互访私有成员：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">class Point &#123;</span><br><span class="line">public:</span><br><span class="line">    void copyFrom(const Point&amp; other) &#123;</span><br><span class="line">        x = other.x;      // 合法：同类对象可以访问彼此的 private 成员</span><br><span class="line">        y = other.y;</span><br><span class="line">    &#125;</span><br><span class="line">private:</span><br><span class="line">    double x, y;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<h3 id="封装的意义"><a href="#封装的意义" class="headerlink" title="封装的意义"></a>封装的意义</h3><p>把数据成员设为 private、通过 public 函数访问，好处是： 外部无法直接破坏对象的不变式 ，内部实现可以随时改而不影响调用方。这也是为什么工程里几乎从不把数据成员写成 public。</p>
+<p>2.4 友元（补充）</p>
+<p>如果确实需要某个外部函数或类访问私有成员，可以声明 friend：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">class Point &#123;</span><br><span class="line">    friend void printPoint(const Point&amp; p);</span><br><span class="line">private:</span><br><span class="line">    double x, y;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>友元不是成员函数，但突破了封装，应谨慎使用。</p>
+<h2 id="构造函数"><a href="#构造函数" class="headerlink" title="构造函数"></a>构造函数</h2><h3 id="基本概念"><a href="#基本概念" class="headerlink" title="基本概念"></a>基本概念</h3><p>构造函数 与类同名、没有返回类型 、在对象创建时自动调用，作用是 初始化对象 。它不用写 void， 可以有参数，可以重载。</p>
+<h3 id="初始化列表"><a href="#初始化列表" class="headerlink" title="初始化列表"></a>初始化列表</h3><p>冒号后面的部分叫 初始化列表 ：Point(double a, double b) : x(a), y(b)。它和函数体内赋值有本质区别：</p>
+<p>· 初始化列表是 真正的初始化 ，成员在进入函数体前就已构造完毕</p>
+<p>· 函数体内 x &#x3D; a; 是 赋值 ，意味着成员先被默认初始化再被赋值，多一次开销</p>
+<h3 id="四种必须用初始化列表的情况-："><a href="#四种必须用初始化列表的情况-：" class="headerlink" title="四种必须用初始化列表的情况 ："></a>四种必须用初始化列表的情况 ：</h3><p>  const 成员</p>
+<p>  引用成员</p>
+<p>  没有默认构造函数的类类型成员</p>
+<p>  基类没有默认构造函数时（派生类构造）</p>
+<h3 id="成员的初始化顺序"><a href="#成员的初始化顺序" class="headerlink" title="成员的初始化顺序"></a>成员的初始化顺序</h3><p>成员按”在类中声明的顺序”初始化，与初始化列表的书写顺序无关。 这是个经典陷阱：</p>
+<p>class A {<br>int b;<br>int a;<br>public:<br>A(int v) : a(v), b(a) {} &#x2F;&#x2F; 实际先初始化 b，此时 a 还没初始化<br>};</p>
+<p>建议初始化列表的顺序始终与声明顺序一致，并开启 -Wreorder 警告。</p>
+<h3 id="默认构造函数"><a href="#默认构造函数" class="headerlink" title="默认构造函数"></a>默认构造函数</h3><p>不带任何参数（或全部参数有默认值）的构造函数 。注意：只要你写了任何构造函数，编译器就不再自动生成默认构造函数；此时如果还需要无参构造，得自己写，或者用 &#x3D; default（见第六部分）。</p>
+<h3 id="explicit-关键字"><a href="#explicit-关键字" class="headerlink" title="explicit 关键字"></a>explicit 关键字</h3><p>单参数构造函数会被隐式用于类型转换，可能造成意外：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">class Int &#123;</span><br><span class="line">public:</span><br><span class="line">Int(int v) : value(v) &#123;&#125;</span><br><span class="line">private:</span><br><span class="line">int value;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>void f(Int i);<br>f(10); &#x2F;&#x2F; 隐式把 int 转成 Int，能编译通过</p>
+<p>加上 explicit Int(int v); 后，f(10) 就必须写成 f(Int(10))，避免隐式转换带来的歧义。 除非确实需要隐式转换，单参数构造函数建议加 explicit。</p>
+<h2 id="析构函数"><a href="#析构函数" class="headerlink" title="析构函数"></a>析构函数</h2><h3 id="基本写法"><a href="#基本写法" class="headerlink" title="基本写法"></a>基本写法</h3><p>析构函数名为 ~类名， 无参数、无返回值、不能重载 ，对象生命周期结束时自动调用。</p>
+<h3 id="调用时机"><a href="#调用时机" class="headerlink" title="调用时机"></a>调用时机</h3><ul>
+<li>析构函数的调用，是被“成功构造出一个对象”触发的，不是“写了构造函数”触发的。</li>
+</ul>
+<p>  局部对象：离开作用域时</p>
+<p>  全局&#x2F;静态对象：程序结束时</p>
+<p>  new 出来的对象：delete 时</p>
+<h3 id="虚析构函数"><a href="#虚析构函数" class="headerlink" title="虚析构函数"></a>虚析构函数</h3><p>如果类会被继承，且可能通过基类指针 delete 派生类对象， 基类的析构函数必须是 virtual ，否则派生类的析构函数不会被调用，造成资源泄漏。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">class Base &#123;</span><br><span class="line">public:</span><br><span class="line">    virtual ~Base() &#123;&#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<h3 id="RAII-思想"><a href="#RAII-思想" class="headerlink" title="RAII 思想"></a>RAII 思想</h3><p>析构函数最典型的用途是 RAII（资源获取即初始化） ：把资源（内存、文件句柄、锁）的生命周期绑定到对象生命周期上，构造时获取、析构时释放。C++ 标准库的 std::vector、std::string、std::unique_ptr、std::lock_guard 都是这个思想。</p>
+<h2 id="复制构造函数"><a href="#复制构造函数" class="headerlink" title="复制构造函数"></a>复制构造函数</h2><h3 id="定义与形式"><a href="#定义与形式" class="headerlink" title="定义与形式"></a>定义与形式</h3><p>形式是 类名(const 类名&amp; other)，用 同类型的另一个对象 初始化新对象时调用。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">class Buffer &#123;</span><br><span class="line">public:</span><br><span class="line">Buffer(const Buffer&amp; other)</span><br><span class="line">: size(other.size), data(new int[other.size]) &#123;</span><br><span class="line">std::copy(other.data, other.data + size, data);</span><br><span class="line">&#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<h3 id="复制构造函数调用时机"><a href="#复制构造函数调用时机" class="headerlink" title="复制构造函数调用时机"></a>复制构造函数调用时机</h3><p>• 使用一个已经创建完毕的对象来初始化一个新对象</p>
+<p>• 值传递的方式给函数参数传值</p>
+<p>• 以值方式返回局部对象</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br></pre></td><td class="code"><pre><span class="line">#include &lt;iostream&gt;</span><br><span class="line">using namespace std;</span><br><span class="line"></span><br><span class="line">class Person &#123;</span><br><span class="line">public:</span><br><span class="line">    int m_Age;</span><br><span class="line"></span><br><span class="line">    // 无参构造</span><br><span class="line">    Person() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;无参构造函数调用&quot; &lt;&lt; endl;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    // 有参构造</span><br><span class="line">    Person(int age) &#123;</span><br><span class="line">        m_Age = age;</span><br><span class="line">        cout &lt;&lt; &quot;有参构造函数调用&quot; &lt;&lt; endl;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    // 拷贝构造函数</span><br><span class="line">    // 参数名用 other，表示“传进来的另一个对象（原对象）”</span><br><span class="line">    Person(const Person &amp;other) &#123;</span><br><span class="line">        // this-&gt;m_Age → 正在构造的新对象(副本)的 m_Age</span><br><span class="line">        // other.m_Age → 传进来的原对象的 m_Age</span><br><span class="line">        // 把原对象的值抄给新对象，这就是“拷贝”的本质</span><br><span class="line">        this-&gt;m_Age = other.m_Age;</span><br><span class="line">        cout &lt;&lt; &quot;拷贝构造函数调用&quot; &lt;&lt; endl;   // 看到这行就说明发生了拷贝构造</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    ~Person() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;析构函数调用&quot; &lt;&lt; endl;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line">// ========== 场景2：值传递的方式给函数参数传值 ==========</span><br><span class="line">void test02(Person temp) &#123;</span><br><span class="line">    // 形参 temp 不是引用，是普通对象</span><br><span class="line">    // 调用 test02 时，实参会“拷贝”一份给形参 temp</span><br><span class="line">    // 相当于 Person temp = 实参;</span><br><span class="line">    // 这正是拷贝构造函数的调用时机之一</span><br><span class="line">    cout &lt;&lt; &quot;test02 内部:temp.m_Age = &quot; &lt;&lt; temp.m_Age &lt;&lt; endl;</span><br><span class="line">&#125;   // 函数结束时 temp 析构</span><br><span class="line"></span><br><span class="line">// ========== 场景3：值方式返回局部对象 ==========</span><br><span class="line">Person test03() &#123;</span><br><span class="line">    // 【讲解】函数内部创建一个局部对象 local</span><br><span class="line">    Person local(100);</span><br><span class="line">    cout &lt;&lt; &quot;test03 内部:local.m_Age = &quot; &lt;&lt; local.m_Age &lt;&lt; endl;</span><br><span class="line"></span><br><span class="line">    // 【讲解】函数按“值”把 local 返回给调用者</span><br><span class="line">    // 这里会先按 local 拷贝出一个临时对象作为返回值</span><br><span class="line">    // 因此触发拷贝构造函数</span><br><span class="line">    return local;</span><br><span class="line">&#125;   // local 在函数结束析构</span><br><span class="line"></span><br><span class="line">int main() &#123;</span><br><span class="line">    // ---- 验证场景2 ----</span><br><span class="line">    Person p1(10);        // 有参构造，p1.m_Age = 10</span><br><span class="line">    test02(p1);           // 实参 p1 拷贝给形参 temp → 打印“拷贝构造函数调用”</span><br><span class="line"></span><br><span class="line">    cout &lt;&lt; &quot;--------------&quot; &lt;&lt; endl;</span><br><span class="line"></span><br><span class="line">    // ---- 验证场景3 ----</span><br><span class="line">    Person p2 = test03(); // 返回值是临时对象，同样走拷贝构造</span><br><span class="line"></span><br><span class="line">    return 0;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<h3 id="浅拷贝与深拷贝"><a href="#浅拷贝与深拷贝" class="headerlink" title="浅拷贝与深拷贝"></a>浅拷贝与深拷贝</h3><p>编译器默认生成的拷贝构造函数执行的是浅拷贝 ：逐个成员复制。如果成员里有裸指针，浅拷贝会让两个对象指向同一块内存，析构时就会 重复释放（double free） 。</p>
+<p>所以凡是有裸指针成员的类，通常必须自己实现 深拷贝 ：重新分配内存并复制内容。这也是著名的” 三法则 “：需要自定义析构函数、拷贝构造函数、拷贝赋值运算符时，通常三个都要写。</p>
+<p>5.4 拷贝赋值运算符</p>
+<p>不要和拷贝构造混淆：</p>
+<p>Buffer b2 &#x3D; b1; &#x2F;&#x2F; 拷贝构造：b2 此时还不存在<br>b2 &#x3D; b1; &#x2F;&#x2F; 拷贝赋值：b2 已存在</p>
+<p>拷贝赋值要处理 自赋值 和 释放旧资源 ，经典写法：</p>
+<p>Buffer&amp; operator&#x3D;(const Buffer&amp; other) {<br>if (this !&#x3D; &amp;other) {<br>int* newData &#x3D; new int[other.size];<br>std::copy(other.data, other.data + other.size, newData);<br>delete[] data;<br>data &#x3D; newData;<br>size &#x3D; other.size;<br>}<br>return *this;<br>}</p>
+<h2 id="委托构造函数"><a href="#委托构造函数" class="headerlink" title="委托构造函数"></a>委托构造函数</h2><p>6.1 概念</p>
+<p>C++11 引入。一个构造函数 在自己的初始化列表里调用同一个类的另一个构造函数 ，把初始化工作委托出去，避免重复代码。</p>
+<p>class Point {<br>public:<br>Point() : Point(0, 0) {} &#x2F;&#x2F; 委托给双参构造<br>Point(double a) : Point(a, a) {} &#x2F;&#x2F; 也委托<br>Point(double a, double b) : x(a), y(b) {} &#x2F;&#x2F; 真正干活的目标构造<br>private:<br>double x, y;<br>};</p>
+<p>6.2 关键规则</p>
+<p>委托构造的初始化列表里 只能有这一个委托项 ，不能再列其他成员初始化</p>
+<p>不能形成 循环委托 （A 委托 B，B 又委托 A），否则是编译错误或未定义</p>
+<p>执行流程：先执行被委托的构造函数，再执行自己的函数体</p>
+<p>目标构造执行完毕后，对象才算构造完成，所以 异常安全性和资源管理都在目标构造里统一处理 ，这是它的主要价值</p>
+<p>6.3 与默认参数的区别</p>
+<p>Point(double a &#x3D; 0, double b &#x3D; 0) 用默认参数也能达到”少写几个构造”的效果，但默认参数无法表达”不同参数组合需要不同逻辑”的情况。委托构造更适合逻辑有本质差异的场景。</p>
+<h2 id="七、移动构造函数"><a href="#七、移动构造函数" class="headerlink" title="七、移动构造函数"></a>七、移动构造函数</h2><p>7.1 为什么需要它</p>
+<p>拷贝构造要 复制资源 ，对于持有大块内存的类（如动态数组、字符串）代价很高。而如果源对象 马上就要销毁 （比如临时对象），把它的资源”偷”过来远比复制划算——这就是移动语义。</p>
+<p>7.2 定义</p>
+<p>参数是 右值引用 类名&amp;&amp;：</p>
+<dl><dt>class Buffer {<br>public:<br>Buffer(Buffer&amp;&amp; other) noexcept</dt><dd>data(other.data), size(other.size) {<br>other.data &#x3D; nullptr; &#x2F;&#x2F; 关键：置空源对象，防止它析构时释放资源<br>other.size &#x3D; 0;<br>}<br>private:<br>int* data;<br>size_t size;<br>};</dd></dl><p>7.3 三个要点</p>
+<p>第一，必须把源对象置于有效但可析构的状态。 常见做法是把指针置 nullptr，否则源对象析构时会释放掉已被”偷走”的资源。</p>
+<p>第二，标 noexcept 非常重要。 std::vector 扩容时，只有当元素的移动构造是 noexcept 时才会用移动，否则为了 异常安全 会退回拷贝。不加 noexcept 常常导致移动构造”白写了”。</p>
+<p>第三，移动构造不会自动生成。 一个类只要定义了析构、拷贝构造或拷贝赋值中的任何一个，编译器就不会自动生成移动构造。</p>
+<p>7.4 五法则与零法则</p>
+<p>五法则 ：定义了析构、拷贝构造、拷贝赋值、移动构造、移动赋值中的任何一个，通常五个都要定义。</p>
+<p>零法则 ：更好的做法是 不用裸指针管理资源 ，改用 std::string、std::vector、std::unique_ptr 等 RAII 类型，让编译器自动生成正确的拷贝&#x2F;移动操作，一个都不用写。现代 C++ 推荐零法则。</p>
+<p>7.5 与拷贝构造的选择</p>
+<p>编译器按以下顺序选择：如果实参是右值（临时对象、std::move 的结果），优先选移动构造；如果是左值，选拷贝构造。std::move 本身不移动任何东西，它只是把左值 强制转换成右值引用 ，让移动构造有机会被选中。</p>
+<h2 id="八、-default-与-delete"><a href="#八、-default-与-delete" class="headerlink" title="八、&#x3D;default 与 &#x3D;delete"></a>八、&#x3D;default 与 &#x3D;delete</h2><p>8.1 &#x3D;default</p>
+<p>显式要求编译器生成默认版本，适用对象是 默认构造、拷贝构造、拷贝赋值、移动构造、移动赋值、析构 这六个特殊成员函数。</p>
+<p>class Widget {<br>public:<br>Widget() &#x3D; default; &#x2F;&#x2F; 类内默认<br>Widget(const Widget&amp;) &#x3D; default;<br>~Widget() &#x3D; default;<br>Widget&amp; operator&#x3D;(const Widget&amp;);<br>private:<br>int id;<br>};</p>
+<p>Widget&amp; Widget::operator&#x3D;(const Widget&amp;) &#x3D; default; &#x2F;&#x2F; 类外也可以</p>
+<p>它的价值在于： 既能保留编译器生成的正确实现，又能恢复”被抑制”的自动生成 （比如你写了带参构造，加上 Widget() &#x3D; default; 才能保住无参构造），而且语义清晰、可被内联。</p>
+<p>8.2 &#x3D;delete</p>
+<p>显式禁用某个函数，被删除的函数 参与重载决议但一经选中就报错 ，能给出清晰的编译错误。</p>
+<p>class NonCopyable {<br>public:<br>NonCopyable() &#x3D; default;<br>NonCopyable(const NonCopyable&amp;) &#x3D; delete;<br>NonCopyable&amp; operator&#x3D;(const NonCopyable&amp;) &#x3D; delete;<br>};</p>
+<p>8.3 &#x3D;delete 的进阶用途</p>
+<p>它不限于特殊成员函数，任何函数都可以删，尤其适合 禁止某些隐式转换 ：</p>
+<p>class Int {<br>public:<br>Int(int v) : value(v) {}<br>Int(double) &#x3D; delete; &#x2F;&#x2F; 禁止从 double 隐式构造，避免精度丢失<br>private:<br>int value;<br>};</p>
+<p>比传统的”声明为 private 且不实现”更早暴露错误（编译期而非链接期），是现代推荐写法。</p>
+<p>两者都可以写在类内，也可以在类外首次声明处写。</p>
+<br />
+
+<h2 id="调用的写法"><a href="#调用的写法" class="headerlink" title="调用的写法"></a>调用的写法</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line">//调用</span><br><span class="line">void test01()</span><br><span class="line">&#123;</span><br><span class="line">//1、括号法</span><br><span class="line">    Person p1; //默认构造函数调用</span><br><span class="line">    Person p2(10); //有参构造函数</span><br><span class="line">    Person p3(p2); //拷贝构造函数</span><br><span class="line"></span><br><span class="line">    //注意事项1</span><br><span class="line">    //调用默认构造函数时候，不要加()</span><br><span class="line">    //因为下面这行代码，编译器会认为是一个函数的声明，不会认为在创建对象</span><br><span class="line">    //Person p1();</span><br><span class="line"></span><br><span class="line">//2、显示法</span><br><span class="line">    Person p1;</span><br><span class="line">    Person p2 = Person(10); //有参构造</span><br><span class="line">    Person p3 = Person(p2); //拷贝构造</span><br><span class="line">    Person(10); // 匿名对象  特点：当前行执行结束后，系统会立即回收掉匿名对象</span><br><span class="line"></span><br><span class="line">    //注意事项2</span><br><span class="line">    //不要利用拷贝构造函数 初始化匿名对象</span><br><span class="line">//3、隐式转换法</span><br><span class="line">    Person p4 = 10; // 相当于 写了 Person p4 = Person(10);  有参构造</span><br><span class="line">    Person p5 = p4; // 拷贝构造</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<br />
+
+<br />
+
+<h2 id="九、类的组合"><a href="#九、类的组合" class="headerlink" title="九、类的组合"></a>九、类的组合</h2><h3 id="概念"><a href="#概念" class="headerlink" title="概念"></a>概念</h3><p>组合（composition）指 一个类把另一个类的对象作为自己的成员 ，表达”has-a”（有一个）关系。例如”汽车有一个发动机”：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">class Engine &#123;</span><br><span class="line">public:</span><br><span class="line">Engine(int hp) : power(hp) &#123;&#125;</span><br><span class="line">private:</span><br><span class="line">int power;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>class Car {<br>public:<br>Car() : engine(150) {} &#x2F;&#x2F; 必须通过初始化列表构造成员<br>private:<br>Engine engine;<br>};</p>
+<h3 id="构造与析构顺序（重点）"><a href="#构造与析构顺序（重点）" class="headerlink" title="构造与析构顺序（重点）"></a>构造与析构顺序（重点）</h3><p>构造顺序 ：先构造 成员对象 （按在类中声明的顺序），再执行本类构造函数的函数体</p>
+<p>析构顺序 ：与构造 完全相反 ，先执行本类析构函数体，再逆序析构成员对象</p>
+<p>如果成员类型没有默认构造函数， 本类的构造函数必须通过初始化列表显式构造它 ，否则编译失败：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Car() : engine(150) &#123;&#125; // 必须写，不能放到函数体里</span><br></pre></td></tr></table></figure>
+
+<h3 id="组合-vs-继承"><a href="#组合-vs-继承" class="headerlink" title="组合 vs 继承"></a>组合 vs 继承</h3><p>组合表达”是的一部分&#x2F;拥有”，继承表达”是一种”。 经验原则：优先使用组合。 组合耦合度低、不存在虚函数开销、生命周期清晰；继承耦合度高，只在真正有 is-a 语义时才用。</p>
+<h3 id="实例"><a href="#实例" class="headerlink" title="实例"></a>实例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br></pre></td><td class="code"><pre><span class="line">/*声明一个CPU类，包含等级（rank）、频率（frequency）、电压（voltage）等属性，有两个公有成员函数run、stop。其中，rank为枚举类型CPU_Rank，声明为enum CPU_Rank &#123;P1=1,P2,P3,P4,P5,P6,P7&#125;，frequency为单位是MHz的整型数，voltage为浮点型的电压值。</span><br><span class="line">声明一个简单的Computer类，有数据成员芯片(cpu)、内存(ram)、光驱(cdrom)等等，有两个公有成员函数run、stop。cpu为CPU类的一个对象， ram为RAM类的一个对象，cdrom为CDROM类的一个对象，声明并实现这个类。*/</span><br><span class="line"></span><br><span class="line">#include &lt;iostream&gt;</span><br><span class="line">using namespace std;</span><br><span class="line"></span><br><span class="line">//------数据成员CPU类，照搬题一的</span><br><span class="line">enum CPU_Rank &#123;P1 = 1, P2, P3, P4, P5, P6, P7&#125;;</span><br><span class="line"></span><br><span class="line">class CPU &#123;</span><br><span class="line">    CPU_Rank rank;</span><br><span class="line">    int fre;</span><br><span class="line">    double vol;</span><br><span class="line">public:</span><br><span class="line">    CPU(CPU_Rank r, int f, double v) : rank(r), fre(f), vol(v) &#123;</span><br><span class="line">        cout &lt;&lt; &quot;CPU构造函数的调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    CPU(const CPU &amp;c) : rank(c.rank), fre(c.fre), vol(c.vol) &#123;</span><br><span class="line">        cout &lt;&lt; &quot;CPU复制构造函数调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    void run() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;CPU开始运行&quot; &lt;&lt; endl</span><br><span class="line">             &lt;&lt; &quot;这个CPU的等级是 &quot; &lt;&lt; rank &lt;&lt; endl</span><br><span class="line">             &lt;&lt; &quot;这个CPU的频率是 &quot; &lt;&lt; fre &lt;&lt; endl</span><br><span class="line">             &lt;&lt; &quot;这个CPU的电压是 &quot; &lt;&lt; vol &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    void stop() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;CPU停止运行&quot; &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    ~CPU() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;CPU析构函数的调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line">//------数据成员RAM内存</span><br><span class="line">class RAM &#123;</span><br><span class="line">public:</span><br><span class="line">    RAM() &#123; cout &lt;&lt; &quot;内存构造函数调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    RAM(const RAM &amp;r) &#123; cout &lt;&lt; &quot;内存复制构造函数调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    void run() &#123; cout &lt;&lt; &quot;RAM开始运行&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    void stop() &#123; cout &lt;&lt; &quot;RAM停止运行&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    ~RAM() &#123; cout &lt;&lt; &quot;内存析构函数的调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">//------数据成员光驱cdrom</span><br><span class="line">class CDROM &#123;</span><br><span class="line">public:</span><br><span class="line">    CDROM() &#123; cout &lt;&lt; &quot;光驱构造函数调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    CDROM(const CDROM &amp;c) &#123; cout &lt;&lt; &quot;光驱复制构造函数调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    void run() &#123; cout &lt;&lt; &quot;CDROM开始运行&quot; &lt;&lt; endl; &#125;</span><br><span class="line">    ~CDROM() &#123; cout &lt;&lt; &quot;光驱析构函数的调用&quot; &lt;&lt; endl; &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">//-----组合类：Computer</span><br><span class="line">class Computer &#123;</span><br><span class="line">    CPU   cpu;// 注意：这里必须给参数，因为 CPU 没有默认构造</span><br><span class="line">    RAM   ram;</span><br><span class="line">    CDROM cdrom;</span><br><span class="line">public:</span><br><span class="line">    // 接收对象的构造函数（不是三个参数）</span><br><span class="line">    Computer(CPU c, RAM r, CDROM d) //← 参数列表</span><br><span class="line">    : cpu(c), ram(r), cdrom(d) &#123; // ← 初始化列表</span><br><span class="line">        cout &lt;&lt; &quot;电脑构造函数调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    Computer(const Computer &amp;pc) : cpu(pc.cpu), ram(pc.ram), cdrom(pc.cdrom) &#123;</span><br><span class="line">        cout &lt;&lt; &quot;电脑复制构造函数调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line"></span><br><span class="line">    void run() &#123;</span><br><span class="line">        cpu.run();</span><br><span class="line">        ram.run();</span><br><span class="line">        cdrom.run();&#125;</span><br><span class="line"></span><br><span class="line">    void stop() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;========电脑关机========&quot; &lt;&lt; endl;</span><br><span class="line">        cpu.stop();</span><br><span class="line">        ram.stop();&#125;</span><br><span class="line"></span><br><span class="line">    ~Computer() &#123;</span><br><span class="line">        cout &lt;&lt; &quot;电脑析构函数的调用&quot; &lt;&lt; endl;&#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line">//-----测试</span><br><span class="line">int main() &#123;</span><br><span class="line">    CPU   c(P6, 100, 110.6);</span><br><span class="line">    RAM   r;</span><br><span class="line">    CDROM d;</span><br><span class="line"></span><br><span class="line">    Computer myPC(c, r, d);           // 传对象，会触发大量拷贝</span><br><span class="line"></span><br><span class="line">    cout &lt;&lt; &quot;\n========电脑复制========&quot; &lt;&lt; endl;</span><br><span class="line">    Computer copyPC(myPC);</span><br><span class="line"></span><br><span class="line">    cout &lt;&lt; &quot;========电脑开机========&quot; &lt;&lt; endl;</span><br><span class="line">    copyPC.run();</span><br><span class="line">    copyPC.stop();</span><br><span class="line"></span><br><span class="line">    return 0;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="十、前向引用声明"><a href="#十、前向引用声明" class="headerlink" title="十、前向引用声明"></a>十、前向引用声明</h2><p>10.1 问题来源</p>
+<p>当两个类 互相引用 时，会形成循环依赖：</p>
+<p>class B; &#x2F;&#x2F; 前向声明</p>
+<p>class A {<br>public:<br>B* pb; &#x2F;&#x2F; 合法：指针成员只需知道 B 是个类型<br>void f(B&amp; b); &#x2F;&#x2F; 合法：引用同理<br>private:<br>int x;<br>};</p>
+<p>class B {<br>public:<br>A a; &#x2F;&#x2F; 这里 A 已完整定义，合法<br>};</p>
+<p>如果 A 里直接写 B b;（对象成员），编译器需要知道 B 的 大小和布局 ，而前向声明提供不了，就会报”不完全类型”错误。</p>
+<p>10.2 前向声明的适用边界</p>
+<p>只能用在不要求完整类型的地方 ：</p>
+<p>指针 B*</p>
+<p>引用 B&amp;</p>
+<p>函数参数和返回值的声明（定义时需要完整类型）</p>
+<p>不能用 ：</p>
+<p>作为数据成员的对象 B b;</p>
+<p>作为基类</p>
+<p>在需要 sizeof 或访问成员的场合</p>
+<p>10.3 使用要点</p>
+<p>前向声明只声明”有这么个类型”， 不提供任何成员信息 ，所以凡是需要访问成员的地方（如函数实现体）必须包含完整定义的头文件</p>
+<p>在头文件里尽量用前向声明代替 #include，可以 减少编译依赖、加快编译速度 ，这是工程上的常用手法</p>
+<p>定义函数体时再在 .cpp 里包含对方的头文件</p>
+<p>小结：几张必须记住的顺序</p>
+<p>构造顺序 ：基类 → 成员（按声明顺序）→ 本类函数体。 析构顺序 ：完全逆序。</p>
+<p>拷贝&#x2F;移动的选择 ：左值走拷贝，右值走移动；noexcept 决定容器敢不敢用移动。</p>
+<p>三法则&#x2F;五法则&#x2F;零法则 ：管资源就管全套，能交给标准库就交给标准库。</p>
+<p>组合优于继承，最少暴露接口，单向依赖靠前向声明拆开。</p>
+</article><div class="post-copyright"><div class="post-copyright__author_group"><div class="post-copyright__author_img"><img class="post-copyright__author_img_front" src="/img/logo.png"></div><div class="post-copyright__author_name">ZYR</div><div class="post-copyright__author_desc"></div></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div id="quit-box" data-solitude-action="hideReward"></div></div></div><div class="post-copyright__notice"><span class="post-copyright-info">This original article uses the<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a>license. Please credit<a href="/">Hexo</a></span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/C/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>C++<span class="tagsPageCount">3</span></span></a><a class="post-meta__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%88%86%E4%BA%AB/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>知识分享<span class="tagsPageCount">4</span></span></a><a class="post-meta__tags" href="/tags/%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>类与对象<span class="tagsPageCount">1</span></span></a></div></div></div><nav class="needEndHide pagination-post" id="pagination"><div class="next-post pull-full"><a href="/2026/12/13/distinguish-C-C++/"><div class="pagination-info"><div class="label">Next</div><div class="next_info">对比学习C++ 与 C 语言</div></div></a></div></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="card-info-avatar is-center"><div class="top-group"><div class="sayhi" id="sayhi" data-solitude-action="changeWittyWord"></div></div></div><div class="avatar"><img alt="Avatar" src="/img/logo.png"></div><div class="description"></div><div class="bottom-group"><span class="left"><div class="name">ZYR</div><div class="desc">心之所向，素履所往，生如逆旅，一苇以航。</div></span><div class="social-icons is-center"></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="solitude fas fa-bars"></i><span>Contents</span></div><div class="toc-content" id="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#C-%E7%B1%BB%E4%B8%8E%E5%AF%B9%E8%B1%A1%E8%AF%A6%E8%A7%A3"><span class="toc-text">C++ 类与对象详解</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E7%B1%BB%E7%9A%84%E5%9F%BA%E6%9C%AC%E5%86%99%E6%B3%95"><span class="toc-text">一、类的基本写法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E5%9F%BA%E6%9C%AC%E7%BB%93%E6%9E%84"><span class="toc-text">1.1 基本结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E6%88%90%E5%91%98%E5%87%BD%E6%95%B0%E7%9A%84%E4%B8%A4%E7%A7%8D%E5%AE%9A%E4%B9%89%E6%96%B9%E5%BC%8F"><span class="toc-text">1.2 成员函数的两种定义方式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%B9%E6%98%93%E5%BF%BD%E7%95%A5%E7%9A%84%E7%BB%86%E8%8A%82"><span class="toc-text">容易忽略的细节</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%90%E5%91%98%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6"><span class="toc-text">成员访问控制</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E8%AE%BF%E9%97%AE%E7%BA%A7%E5%88%AB"><span class="toc-text">三种访问级别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6%E7%9A%84%E5%AF%B9%E8%B1%A1%E6%98%AF%E2%80%9D%E5%90%8D%E5%AD%97%E2%80%9D%EF%BC%8C%E4%B8%8D%E6%98%AF%E2%80%9D%E5%AF%B9%E8%B1%A1%E2%80%9D"><span class="toc-text">访问控制的对象是”名字”，不是”对象”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%81%E8%A3%85%E7%9A%84%E6%84%8F%E4%B9%89"><span class="toc-text">封装的意义</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0"><span class="toc-text">构造函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9F%BA%E6%9C%AC%E6%A6%82%E5%BF%B5"><span class="toc-text">基本概念</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E5%8C%96%E5%88%97%E8%A1%A8"><span class="toc-text">初始化列表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E7%A7%8D%E5%BF%85%E9%A1%BB%E7%94%A8%E5%88%9D%E5%A7%8B%E5%8C%96%E5%88%97%E8%A1%A8%E7%9A%84%E6%83%85%E5%86%B5-%EF%BC%9A"><span class="toc-text">四种必须用初始化列表的情况 ：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%88%90%E5%91%98%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96%E9%A1%BA%E5%BA%8F"><span class="toc-text">成员的初始化顺序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%BB%98%E8%AE%A4%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0"><span class="toc-text">默认构造函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#explicit-%E5%85%B3%E9%94%AE%E5%AD%97"><span class="toc-text">explicit 关键字</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%90%E6%9E%84%E5%87%BD%E6%95%B0"><span class="toc-text">析构函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9F%BA%E6%9C%AC%E5%86%99%E6%B3%95"><span class="toc-text">基本写法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA"><span class="toc-text">调用时机</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%99%9A%E6%9E%90%E6%9E%84%E5%87%BD%E6%95%B0"><span class="toc-text">虚析构函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#RAII-%E6%80%9D%E6%83%B3"><span class="toc-text">RAII 思想</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A4%8D%E5%88%B6%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0"><span class="toc-text">复制构造函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E4%B9%89%E4%B8%8E%E5%BD%A2%E5%BC%8F"><span class="toc-text">定义与形式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%8D%E5%88%B6%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA"><span class="toc-text">复制构造函数调用时机</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%85%E6%8B%B7%E8%B4%9D%E4%B8%8E%E6%B7%B1%E6%8B%B7%E8%B4%9D"><span class="toc-text">浅拷贝与深拷贝</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A7%94%E6%89%98%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0"><span class="toc-text">委托构造函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E7%A7%BB%E5%8A%A8%E6%9E%84%E9%80%A0%E5%87%BD%E6%95%B0"><span class="toc-text">七、移动构造函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81-default-%E4%B8%8E-delete"><span class="toc-text">八、&#x3D;default 与 &#x3D;delete</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%83%E7%94%A8%E7%9A%84%E5%86%99%E6%B3%95"><span class="toc-text">调用的写法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E7%B1%BB%E7%9A%84%E7%BB%84%E5%90%88"><span class="toc-text">九、类的组合</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A6%82%E5%BF%B5"><span class="toc-text">概念</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9E%84%E9%80%A0%E4%B8%8E%E6%9E%90%E6%9E%84%E9%A1%BA%E5%BA%8F%EF%BC%88%E9%87%8D%E7%82%B9%EF%BC%89"><span class="toc-text">构造与析构顺序（重点）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%84%E5%90%88-vs-%E7%BB%A7%E6%89%BF"><span class="toc-text">组合 vs 继承</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E4%BE%8B"><span class="toc-text">实例</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E5%89%8D%E5%90%91%E5%BC%95%E7%94%A8%E5%A3%B0%E6%98%8E"><span class="toc-text">十、前向引用声明</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="solitude fas fa-map"></i><span>Recent posts</span></div><div class="aside-list"><a class="aside-list-item" href="/2026/12/13/class/" title="C++ 类与对象"><div class="content"><span class="title" href="/2026/12/13/class/" title="C++ 类与对象">C++ 类与对象</span><span class="categories" href="/2026/12/13/class/">C++</span></div></a><a class="aside-list-item" href="/2026/12/13/distinguish-C-C++/" title="对比学习C++ 与 C 语言"><div class="content"><span class="title" href="/2026/12/13/distinguish-C-C++/" title="对比学习C++ 与 C 语言">对比学习C++ 与 C 语言</span><span class="categories" href="/2026/12/13/distinguish-C-C++/">所思所想</span></div></a><a class="aside-list-item" href="/2026/12/04/StudyReference/" title="引用"><div class="content"><span class="title" href="/2026/12/04/StudyReference/" title="引用">引用</span><span class="categories" href="/2026/12/04/StudyReference/">C++</span></div></a><a class="aside-list-item" href="/2026/12/02/Linear-list-again/" title="再学线性表"><div class="content"><span class="title" href="/2026/12/02/Linear-list-again/" title="再学线性表">再学线性表</span><span class="categories" href="/2026/12/02/Linear-list-again/">编程学习</span></div></a><a class="aside-list-item" href="/2026/12/02/C++andC/" title="为什么课程设置软工先学 C++ 而不是 C"><div class="content"><span class="title" href="/2026/12/02/C++andC/" title="为什么课程设置软工先学 C++ 而不是 C">为什么课程设置软工先学 C++ 而不是 C</span><span class="categories" href="/2026/12/02/C++andC/">所思所想</span></div></a></div></div></div></div></main><footer id="footer"><div id="st-footer"></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div class="copyright">© 2023 - 2026 By<a class="footer-bar-link" href="/" title="ZYR">ZYR</a></div><div class="beian-group"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://hexo.io/" title="Framework: Hexo" heotip="Framework: Hexo">Framework: Hexo</a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/everfu/hexo-theme-solitude" title="Theme: Solitude" heotip="Theme: Solitude">Theme: Solitude</a></div></div><div class="footer-bar-right"></div></div></div><div class="comment-barrage needEndHide"></div></footer></div><div><!-- Critical scripts loaded synchronously--><script src="/js/utils.js?v=4.0.0"></script><!-- Non-critical scripts loaded asynchronously--><script defer src="/js/third_party/waterfall.min.js?v=4.0.0"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><!-- Feature-specific scripts loaded asynchronously--><!-- UI enhancement scripts--><script defer src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><!-- Music player scripts--><!-- Cover color processing scripts--><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+Solitude.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+</script><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><!-- Search functionality--><!-- Main module dynamically imports enabled first-party features.--><script type="module" src="/js/main.js?v=4.0.0"></script><script src="/js/click-effect.js"></script><script src="/js/touch-effect.js"></script><script src="/js/table-scroll.js?v=20261203"></script><div class="js-pjax"></div></div><!-- pjax--><script>function initPjax() {
+    if (typeof Pjax === 'undefined') {
+        setTimeout(initPjax, 100);
+        return;
+    }
+
+    const instance = new Pjax({
+        elements: 'a:not([target="_blank"])',
+        selectors: ["title","#body-wrap","#site-config","meta[name=\"description\"]",".js-pjax","meta[property^=\"og:\"]","#config-diff",".rs_show",".rs_hide"],
+        cacheBust: false,
+        analytics: false,
+        scrollRestoration: false
+    })
+
+    // Pjax dispatches synthetic resize/scroll events on window after every selector switch.
+    // Use a Node target so injected listeners that call event.target.contains() remain compatible.
+    instance.onSwitch = function () {
+        this.state.numPendingSwitches--
+
+        if (this.state.numPendingSwitches === 0) {
+            document.dispatchEvent(new Event('resize', { bubbles: true }))
+            document.dispatchEvent(new Event('scroll', { bubbles: true }))
+            this.afterAllSwitches()
+        }
+    }
+
+    Solitude.pjax = instance;
+
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+        const newScript = document.createElement('script')
+        const content = item.text || item.textContent || item.innerHTML || ""
+        Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+        newScript.appendChild(document.createTextNode(content))
+        item.parentNode.replaceChild(newScript, item)
+    })
+
+    document.addEventListener('pjax:send', () => {
+        document.dispatchEvent(new CustomEvent('solitude:beforeNavigate'))
+        Solitude.disposePage?.()
+        Object.values(window.globalFn?.pjax || {}).forEach(dispose => dispose())
+        if (window.globalFn) window.globalFn.pjax = {}
+    })
+
+    document.addEventListener('pjax:complete', async () => {
+        await Solitude.refresh()
+
+        document.querySelectorAll('script[data-pjax]').forEach(item => {
+            const newScript = document.createElement('script')
+            const content = item.text || item.textContent || item.innerHTML || ""
+            Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+            newScript.appendChild(document.createTextNode(content))
+            item.parentNode.replaceChild(newScript, item)
+        })
+
+        Solitude.config.lazyload.enable && window.lazyLoadInstance?.update()
+        document.dispatchEvent(new CustomEvent('solitude:afterNavigate', {
+            detail: {page: Solitude.page}
+        }))
+
+    })
+
+    document.addEventListener('pjax:error', (e) => {
+        if (e.request.status === 404) {
+            Solitude.navigate('/404.html')
+        }
+    })
+}
+
+// 初始化 Pjax
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPjax);
+} else {
+    initPjax();
+}</script><!-- google adsense--></body></html>
